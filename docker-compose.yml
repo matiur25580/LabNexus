@@ -1,0 +1,25 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: [labnexus-data:/data/db]
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      NODE_ENV: development
+      API_PORT: 4000
+      WEB_ORIGIN: http://localhost:5173
+      MONGODB_URI: mongodb://mongo:27017/labnexus
+    ports: ["4000:4000"]
+    depends_on: [mongo]
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports: ["5173:5173"]
+    depends_on: [api]
+volumes:
+  labnexus-data:
