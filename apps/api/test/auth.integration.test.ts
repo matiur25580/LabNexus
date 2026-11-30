@@ -69,16 +69,29 @@ describe("identity and laboratory tenant access", () => {
     const invalidId = await request(app).get("/api/v1/organizations/not-an-object-id")
       .set("Authorization", `Bearer ${firstUserToken}`);
     expect(invalidId.status).toBe(404);
-    const ownerSuspend = await request(app).patch(`/api/v1/organizations/${firstOrganizationId}/members/${ownerMembershipId}/suspend`)
+    const selfSuspend = await request(app).patch(`/api/v1/organizations/${firstOrganizationId}/members/${ownerMembershipId}/suspend`)
       .set("Authorization", `Bearer ${firstUserToken}`);
-    expect(ownerSuspend.status).toBe(409);
-    expect(ownerSuspend.body.error.code).toBe("OWNER_TRANSFER_REQUIRED");
+    expect(selfSuspend.status).toBe(409);
+    expect(selfSuspend.body.error.code).toBe("SELF_SUSPENSION_NOT_ALLOWED");
+
+    const addOwner = await request(app).post(`/api/v1/organizations/${firstOrganizationId}/members`)
+      .set("Authorization", `Bearer ${firstUserToken}`)
+      .send({ email: "morgan@example.test", role: "owner" });
+    expect(addOwner.status).toBe(201);
+    const otherOwnerId = addOwner.body.membership.id;
+    const suspendOwner = await request(app).patch(`/api/v1/organizations/${firstOrganizationId}/members/${otherOwnerId}/suspend`)
+      .set("Authorization", `Bearer ${firstUserToken}`);
+    expect(suspendOwner.status).toBe(409);
+    expect(suspendOwner.body.error.code).toBe("OWNER_TRANSFER_REQUIRED");
   });
 
   it("allows an owner to add an existing account and prevents duplicate memberships", async () => {
+    const third = await request(app).post("/api/v1/auth/register").send({
+      name: "Casey Technician", email: "casey@example.test", password: "A-third-strong-password-2026"
+    });
     const add = () => request(app).post(`/api/v1/organizations/${firstOrganizationId}/members`)
       .set("Authorization", `Bearer ${firstUserToken}`)
-      .send({ email: "morgan@example.test", role: "technician" });
+      .send({ email: "casey@example.test", role: "technician" });
     const created = await add();
     expect(created.status).toBe(201);
     const duplicate = await add();
@@ -86,6 +99,7 @@ describe("identity and laboratory tenant access", () => {
     const memberAccess = await request(app).get(`/api/v1/organizations/${firstOrganizationId}`)
       .set("Authorization", `Bearer ${secondUserToken}`);
     expect(memberAccess.status).toBe(200);
+    expect(third.body.user.email).toBe("casey@example.test");
   });
 
   it("rotates refresh tokens and revokes the family on reuse", async () => {
