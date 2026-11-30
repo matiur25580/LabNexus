@@ -1,0 +1,23 @@
+{
+  "name": "labnexus",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w @labnexus/api\" \"npm run dev -w @labnexus/web\"",
+    "typecheck": "npm run typecheck -w @labnexus/api && npm run typecheck -w @labnexus/web",
+    "test": "npm run test -w @labnexus/api",
+    "build": "npm run build -w @labnexus/api && npm run build -w @labnexus/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.2.0"
+  }
+}

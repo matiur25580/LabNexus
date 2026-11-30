@@ -1,0 +1,12 @@
+import express,{type NextFunction,type Request,type Response} from "express";
+import cors from "cors";
+import helmet from "helmet";
+import {env} from "./config/env.js";
+export const app=express();
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({origin:env.WEB_ORIGIN,credentials:false,methods:["GET","POST","OPTIONS"],allowedHeaders:["Content-Type"]}));
+app.use(express.json({limit:"100kb",strict:true}));
+app.get("/api/v1/health",(_req,res)=>res.status(200).json({status:"ok",service:"labnexus-api",timestamp:new Date().toISOString()}));
+app.use("/api/v1",(_req,res)=>res.status(404).json({error:{code:"ROUTE_NOT_FOUND",message:"The requested API route was not found."}}));
+app.use((err:unknown,_req:Request,res:Response,_next:NextFunction)=>{if(err instanceof SyntaxError&&"body" in err){res.status(400).json({error:{code:"INVALID_JSON",message:"Request body must contain valid JSON."}});return;}const status=typeof err==="object"&&err!==null&&"status" in err&&typeof err.status==="number"?err.status:500;res.status(status).json({error:{code:"INTERNAL_ERROR",message:status>=500?"An unexpected server error occurred.":"The request could not be processed."}});});
