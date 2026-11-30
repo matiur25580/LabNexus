@@ -13,6 +13,10 @@ services:
       API_PORT: 4000
       WEB_ORIGIN: http://localhost:5173
       MONGODB_URI: mongodb://mongo:27017/labnexus
+      AUTH_ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:-local-development-only-secret-change-before-production}
+      AUTH_TOKEN_ISSUER: labnexus-api
+      AUTH_TOKEN_AUDIENCE: labnexus-web
+      REFRESH_TOKEN_TTL_DAYS: 14
     ports: ["4000:4000"]
     depends_on: [mongo]
   web:
