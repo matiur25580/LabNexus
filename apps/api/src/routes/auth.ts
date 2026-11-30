@@ -123,14 +123,13 @@ authRouter.get("/me", authenticate, asyncHandler(async (req, res) => {
     .populate("organization", "name slug status").lean();
   res.json({
     user: { id: String(req.authUser!._id), name: req.authUser!.name, email: req.authUser!.email },
-    memberships: memberships.filter(item => item.organization && (item.organization as { status?: string }).status === "active")
-      .map(item => ({
-        id: String(item._id), role: item.role,
-        organization: {
-          id: String((item.organization as { _id: unknown })._id),
-          name: (item.organization as { name: string }).name,
-          slug: (item.organization as { slug: string }).slug
-        }
-      }))
+    memberships: memberships.filter(item => item.organization && (item.organization as unknown as { status?: string }).status === "active")
+      .map(item => {
+        const organization = item.organization as unknown as { _id: unknown; name: string; slug: string };
+        return {
+          id: String(item._id), role: item.role,
+          organization: { id: String(organization._id), name: organization.name, slug: organization.slug }
+        };
+      })
   });
 }));

@@ -47,11 +47,11 @@ organizationsRouter.get("/", asyncHandler(async (req, res) => {
   const memberships = await MembershipModel.find({ user: req.authUser!._id, status: "active" })
     .populate("organization", "name slug status").lean();
   res.json({ organizations: memberships
-    .filter(item => item.organization && (item.organization as { status?: string }).status === "active")
-    .map(item => ({
-      ...safeOrganization(item.organization as { _id: unknown; name: string; slug: string; status: string }),
-      role: item.role, membershipId: String(item._id)
-    })) });
+    .filter(item => item.organization && (item.organization as unknown as { status?: string }).status === "active")
+    .map(item => {
+      const organization = item.organization as unknown as { _id: unknown; name: string; slug: string; status: string };
+      return { ...safeOrganization(organization), role: item.role, membershipId: String(item._id) };
+    }) });
 }));
 
 organizationsRouter.get("/:organizationId", requireOrganizationMembership, requirePermission("organization:read"), asyncHandler(async (req, res) => {
@@ -63,10 +63,13 @@ organizationsRouter.get("/:organizationId", requireOrganizationMembership, requi
 organizationsRouter.get("/:organizationId/members", requireOrganizationMembership, requirePermission("members:read"), asyncHandler(async (req, res) => {
   const members = await MembershipModel.find({ organization: req.params.organizationId })
     .populate("user", "name email status").sort({ createdAt: 1 }).lean();
-  res.json({ members: members.filter(item => item.user).map(item => ({
-    id: String(item._id), role: item.role, status: item.status,
-    user: { id: String((item.user as { _id: unknown })._id), name: (item.user as { name: string }).name, email: (item.user as { email: string }).email }
-  })) });
+  res.json({ members: members.filter(item => item.user).map(item => {
+    const user = item.user as unknown as { _id: unknown; name: string; email: string };
+    return {
+      id: String(item._id), role: item.role, status: item.status,
+      user: { id: String(user._id), name: user.name, email: user.email }
+    };
+  }) });
 }));
 
 organizationsRouter.post("/:organizationId/members", requireOrganizationMembership, requirePermission("members:manage"), asyncHandler(async (req, res) => {
