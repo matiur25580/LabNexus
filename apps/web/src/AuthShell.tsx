@@ -152,6 +152,6 @@ export default function AuthShell() {
       </select>}
       <button onClick={logout}>Sign out</button>
     </div>
-    <App />
+    <App organizationId={selected.id} accessToken={token} role={selected.role} />
   </div>;
 }
