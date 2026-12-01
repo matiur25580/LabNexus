@@ -1,4 +1,4 @@
-import {Router} from "express";
+import {Router,type Request} from "express";
 import mongoose from "mongoose";
 import {z} from "zod";
 import {authenticate,requireOrganizationMembership,requirePermission} from "../middleware/auth.js";
@@ -16,7 +16,7 @@ const methodSchema=z.object({methodCode:z.string().trim().min(2).max(40).regex(/
 const orderSchema=z.object({siteId:z.string().refine(mongoose.isValidObjectId),sampleId:z.string().refine(mongoose.isValidObjectId),methodVersionId:z.string().refine(mongoose.isValidObjectId),orderNumber:z.string().trim().min(2).max(48).regex(/^[A-Za-z0-9_-]+$/),priority:z.enum(["routine","urgent","stat"]).default("routine"),assignedTo:z.string().refine(mongoose.isValidObjectId).optional()});
 const resultSchema=z.object({value:z.union([z.number().finite(),z.string().trim().min(1).max(2000)]),unit:z.string().trim().max(24).optional(),notes:z.string().trim().max(1000).optional()});
 const reviewSchema=z.object({decision:z.enum(["approved","rejected"]),note:z.string().trim().max(1000).optional()}).superRefine((v,ctx)=>{if(v.decision==="rejected"&&(!v.note||v.note.length<8))ctx.addIssue({code:"custom",message:"A meaningful rejection note is required",path:["note"]});});
-const org=req=>req.membership!.organization;
+function org(req:Request){return req.membership!.organization;}
 function validId(value:unknown){return typeof value==="string"&&mongoose.isValidObjectId(value);}
 function duplicate(error:unknown,code:string,message:string):never{if(typeof error==="object"&&error!==null&&"code"in error&&error.code===11000)throw new HttpError(409,code,message);throw error;}
 const context=[requireOrganizationMembership];
