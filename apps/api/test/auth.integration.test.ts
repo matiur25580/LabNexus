@@ -136,6 +136,11 @@ describe("identity and laboratory tenant access", () => {
     });
     expect(createdSite.status).toBe(201);
     const siteId = createdSite.body.site._id as string;
+    const ownerGrants = await request(app).get(root + `/sites/${siteId}/access`).set(ownerAuth);
+    const ownerGrant = ownerGrants.body.grants.find((item: {user:{email:string}}) => item.user.email === "avery@example.test");
+    const protectOwner = await request(app).patch(root + `/sites/${siteId}/access/${ownerGrant.user._id}/revoke`).set(ownerAuth);
+    expect(protectOwner.status).toBe(409);
+    expect(protectOwner.body.error.code).toBe("LAST_SITE_MANAGER");
     const equipment = await request(app).post(root + `/sites/${siteId}/equipment`).set(ownerAuth).send({
       equipmentCode: "BAL-001", name: "Analytical Balance", category: "measurement", manufacturer: "Example Instruments",
       calibrationDueAt: "2027-12-01T00:00:00.000Z"
@@ -152,6 +157,10 @@ describe("identity and laboratory tenant access", () => {
     expect(custody.status).toBe(200);
     expect(custody.body.events).toHaveLength(1);
     expect(custody.body.events[0].eventType).toBe("received");
+    const registered = await request(app).patch(root + `/sites/${siteId}/samples/${sampleId}/status`).set(ownerAuth).send({status:"registered",notes:"Initial registration complete"});
+    expect(registered.status).toBe(200);
+    const custodyAfterStatus = await request(app).get(root + `/sites/${siteId}/samples/${sampleId}/custody`).set(ownerAuth);
+    expect(custodyAfterStatus.body.events).toHaveLength(2);
 
     const beforeGrant = await request(app).get(root + "/sites").set("Authorization", `Bearer ${secondUserToken}`);
     expect(beforeGrant.status).toBe(200);
