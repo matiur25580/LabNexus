@@ -26,6 +26,18 @@ LabNexus is designed for clinical, academic, industrial and research laboratorie
 - React sign-in/registration, session bootstrap, organization creation/chooser and sign-out
 - Auth endpoint rate limiting, trusted-Origin checks for cookie operations and safe error responses
 
+## Milestone 3 — Lab sites, sample accessioning & custody
+
+- Organization-scoped laboratory sites with unique site codes and active/inactive lifecycle.
+- Sample accession registry with organization-unique accession numbers, site binding, sample type, source, collection/receipt metadata, condition and lifecycle status.
+- Every sample must reference an active site in the authenticated organization; tenant identity is derived from persisted membership.
+- Append-only custody events record receipt, transfer, check-in, aliquoting and disposal with sequence, actor, timestamp, location and optional note.
+- Transfer validates an active organization custodian; current custodian must initiate the transfer. Disposed samples reject further custody events.
+- Role permissions distinguish site administration, sample read, sample management and custody actions.
+- Search, pagination, sample detail, custody history and an authenticated React operations workspace.
+
+See [Milestone 3 implementation notes](docs/milestone-3-lab-sites-samples-custody.md).
+
 ## Repository layout
 
 ```text
@@ -67,6 +79,6 @@ The integration tests require a reachable MongoDB instance; CI provisions MongoD
 
 Access tokens are held in frontend memory, not localStorage. Refresh credentials use HttpOnly cookies with strict SameSite policy and production Secure cookies. Organization and role authority is derived from persisted membership, never from client-supplied organization IDs or role claims.
 
-Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, lab/site-level scopes, sample/specimen records, controlled method versioning, chain of custody, result entry/approval, immutable audit history, retention controls, instrument integrations and validated electronic records compliance remain future work.
+Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, controlled method versioning, result entry/approval, quality workflows, retention controls, instrument integrations and validated electronic records compliance remain future work.
 
 The dashboard still contains fictional sample and workload data. Do not enter real specimens, patient data, research-confidential material or reportable results. This repository does not claim validated LIMS operation, GxP compliance, clinical/diagnostic suitability or regulatory certification.
