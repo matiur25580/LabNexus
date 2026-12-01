@@ -1,12 +1,14 @@
 import {useEffect,useState,type FormEvent} from "react";
 type Site={_id:string;name:string;code:string;timezone:string;status:string};
 type Sample={_id:string;accessionNumber:string;name:string;sampleType:string;status:string;condition:string;site:{name:string}};
-type Event={_id:string;sequence:number;action:string;toLocation?:string;note?:string;occurredAt:string;actor?:{name:string}};\ntype Member={userId:string;name:string;email:string};
+type Event={_id:string;sequence:number;action:string;toLocation?:string;note?:string;occurredAt:string;actor?:{name:string}};
+type Member={userId:string;name:string;email:string};
 const API=import.meta.env.VITE_API_URL??"http://localhost:4000/api/v1";
 export default function App({organizationId,accessToken,role}:{organizationId:string;accessToken:string;role:string}){
  const [sites,S]=useState<Site[]>([]),[samples,M]=useState<Sample[]>([]),[members,U]=useState<Member[]>([]),[events,E]=useState<Event[]>([]),[selected,Q]=useState<Sample|null>(null),[error,X]=useState(""),[busy,B]=useState(false),[search,H]=useState("");
  const [siteName,N]=useState(""),[siteCode,C]=useState(""),[number,A]=useState(""),[name,T]=useState(""),[type,Y]=useState("Environmental"),[siteId,D]=useState(""),[action,V]=useState("received"),[location,L]=useState(""),[note,F]=useState(""),[custodian,K]=useState("");
- const canManage=["owner","lab_administrator","principal_investigator","lab_manager","technician"].includes(role);\n const canManageSites=["owner","lab_administrator","principal_investigator","lab_manager"].includes(role);
+ const canManage=["owner","lab_administrator","principal_investigator","lab_manager","technician"].includes(role);
+ const canManageSites=["owner","lab_administrator","principal_investigator","lab_manager"].includes(role);
  async function api<T>(path:string,init:RequestInit={}):Promise<T>{const headers=new Headers(init.headers);headers.set("Authorization","Bearer "+accessToken);if(init.body)headers.set("Content-Type","application/json");const r=await fetch(API+path,{...init,headers});const body=await r.json().catch(()=>null);if(!r.ok)throw new Error(body?.error?.message??"Request failed");return body as T;}
  async function load(){try{const [s,m,u]=await Promise.all([api<{sites:Site[]}>("/organizations/"+organizationId+"/lab-sites"),api<{samples:Sample[]}>("/organizations/"+organizationId+"/samples?limit=100"),api<{members:Member[]}>("/organizations/"+organizationId+"/lab-members")]);S(s.sites);M(m.samples);U(u.members);if(!siteId&&s.sites[0])D(s.sites[0]._id);}catch(e){X(e instanceof Error?e.message:"Unable to load records.");}}
  useEffect(()=>{void load();},[organizationId,accessToken]);
