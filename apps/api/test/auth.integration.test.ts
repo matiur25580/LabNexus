@@ -13,6 +13,7 @@ import { TestMethodReleaseModel } from "../src/models/TestMethodRelease.js";
 import { TestOrderModel } from "../src/models/TestOrder.js";
 import { TestResultModel } from "../src/models/TestResult.js";
 import { TestResultReviewModel } from "../src/models/TestResultReview.js";
+import { TestWorkflowEventModel } from "../src/models/TestWorkflowEvent.js";
 
 const origin = "http://localhost:5173";
 let firstUserToken = "";
@@ -26,7 +27,7 @@ describe("identity and laboratory tenant access", () => {
   beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/labnexus_test");
     await mongoose.connection.dropDatabase();
-    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init()]);
+    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init()]);
   });
   afterAll(async () => { await mongoose.disconnect(); });
 
@@ -171,6 +172,9 @@ describe("identity and laboratory tenant access", () => {
     const results = await request(app).get(root + `/test-orders/${orderId}/results`).set(ownerAuth);
     expect(results.status).toBe(200);
     expect(results.body.results[0].review.decision).toBe("approved");
+    const events = await request(app).get(root + `/test-orders/${orderId}/events`).set(ownerAuth);
+    expect(events.status).toBe(200);
+    expect(events.body.events.map((item:{eventType:string})=>item.eventType)).toEqual(expect.arrayContaining(["test_order_created","test_order_started","result_submitted","result_approved"]));
     const completed = await request(app).get(root + `/test-orders?status=completed`).set(ownerAuth);
     expect(completed.status).toBe(200);
     expect(completed.body.orders.some((item:{_id:string})=>item._id===orderId)).toBe(true);
