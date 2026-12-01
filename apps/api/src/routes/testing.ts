@@ -17,7 +17,7 @@ const orderSchema=z.object({siteId:z.string().refine(mongoose.isValidObjectId),s
 const resultSchema=z.object({value:z.union([z.number().finite(),z.string().trim().min(1).max(2000)]),unit:z.string().trim().max(24).optional(),notes:z.string().trim().max(1000).optional()});
 const reviewSchema=z.object({decision:z.enum(["approved","rejected"]),note:z.string().trim().max(1000).optional()}).superRefine((v,ctx)=>{if(v.decision==="rejected"&&(!v.note||v.note.length<8))ctx.addIssue({code:"custom",message:"A meaningful rejection note is required",path:["note"]});});
 function org(req:Request){return req.membership!.organization;}
-function validId(value:unknown){return typeof value==="string"&&mongoose.isValidObjectId(value);}
+function validId(value:unknown):value is string{return typeof value==="string"&&mongoose.isValidObjectId(value);}
 function duplicate(error:unknown,code:string,message:string):never{if(typeof error==="object"&&error!==null&&"code"in error&&error.code===11000)throw new HttpError(409,code,message);throw error;}
 const context=[requireOrganizationMembership];
 testingRouter.get("/:organizationId/test-methods",...context,requirePermission("methods:read"),asyncHandler(async(req,res)=>{const methods=await TestMethodVersionModel.find({organization:org(req)}).sort({methodCode:1,version:-1}).lean();const releases=await TestMethodReleaseModel.find({organization:org(req),methodVersion:{$in:methods.map(m=>m._id)}}).lean();const releaseIds=new Set(releases.map(r=>String(r.methodVersion)));res.json({methods:methods.map(m=>({...m,published:releaseIds.has(String(m._id))}))});}));
