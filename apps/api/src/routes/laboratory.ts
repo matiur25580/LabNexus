@@ -33,6 +33,13 @@ laboratoryRouter.post("/:organizationId/lab-sites",requirePermission("sites:mana
  res.status(201).json({site});
 }));
 
+
+laboratoryRouter.get("/:organizationId/lab-members",requirePermission("samples:read"),asyncHandler(async(req,res)=>{
+ assertOrganizationPath(req);
+ const members=await MembershipModel.find({organization:organizationId(req),status:"active"}).populate("user","name email status").sort({createdAt:1}).lean();
+ res.json({members:members.filter(m=>m.user&&typeof m.user==="object"&&"status" in m.user&&m.user.status==="active").map(m=>{const user=m.user as unknown as {_id:mongoose.Types.ObjectId;name:string;email:string};return {userId:String(user._id),name:user.name,email:user.email,role:m.role};})});
+}));
+
 laboratoryRouter.get("/:organizationId/samples",requirePermission("samples:read"),asyncHandler(async(req,res)=>{
  assertOrganizationPath(req);
  const q=pageSchema.parse(req.query);
