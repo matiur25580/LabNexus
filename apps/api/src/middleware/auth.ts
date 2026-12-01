@@ -43,14 +43,14 @@ export const requireOrganizationMembership: RequestHandler = asyncHandler(async 
 });
 
 const permissions: Record<OrganizationRole, string[]> = {
-  owner: ["organization:read", "members:read", "members:manage", "workspace:read"],
-  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read"],
-  principal_investigator: ["organization:read", "members:read", "workspace:read"],
-  lab_manager: ["organization:read", "members:read", "workspace:read"],
-  technician: ["organization:read", "workspace:read"],
-  quality_reviewer: ["organization:read", "workspace:read"],
-  auditor: ["organization:read", "members:read", "workspace:read"],
-  read_only_analyst: ["organization:read", "workspace:read"]
+  owner: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
+  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
+  principal_investigator: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
+  lab_manager: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
+  technician: ["organization:read", "workspace:read", "sites:read", "samples:read", "samples:manage", "samples:custody"],
+  quality_reviewer: ["organization:read", "workspace:read", "sites:read", "samples:read"],
+  auditor: ["organization:read", "members:read", "workspace:read", "sites:read", "samples:read"],
+  read_only_analyst: ["organization:read", "workspace:read", "sites:read", "samples:read"]
 };
 export function requirePermission(permission: string): RequestHandler {
   return (req, _res, next) => {
