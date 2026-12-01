@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { authRouter } from "./routes/auth.js";
 import { organizationsRouter } from "./routes/organizations.js";
+import { laboratoryRouter } from "./routes/laboratory.js";
 import { HttpError } from "./lib/http.js";
 
 export const app = express();
@@ -23,6 +24,7 @@ app.get("/api/v1/health", (_req, res) => res.status(200).json({
 }));
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/organizations", organizationsRouter);
+app.use("/api/v1/organizations", laboratoryRouter);
 app.use("/api/v1", (_req, res) => res.status(404).json({
   error: { code: "ROUTE_NOT_FOUND", message: "The requested API route was not found." }
 }));
