@@ -6,6 +6,14 @@ import { UserModel } from "../src/models/User.js";
 import { OrganizationModel } from "../src/models/Organization.js";
 import { MembershipModel } from "../src/models/Membership.js";
 import { RefreshSessionModel } from "../src/models/RefreshSession.js";
+import { LabSiteModel } from "../src/models/LabSite.js";
+import { SampleModel } from "../src/models/Sample.js";
+import { TestMethodVersionModel } from "../src/models/TestMethodVersion.js";
+import { TestMethodReleaseModel } from "../src/models/TestMethodRelease.js";
+import { TestOrderModel } from "../src/models/TestOrder.js";
+import { TestResultModel } from "../src/models/TestResult.js";
+import { TestResultReviewModel } from "../src/models/TestResultReview.js";
+import { TestWorkflowEventModel } from "../src/models/TestWorkflowEvent.js";
 
 const origin = "http://localhost:5173";
 let firstUserToken = "";
@@ -13,12 +21,13 @@ let firstUserCookie = "";
 let firstOrganizationId = "";
 let ownerMembershipId = "";
 let secondUserToken = "";
+let thirdUserToken = "";
 
 describe("identity and laboratory tenant access", () => {
   beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/labnexus_test");
     await mongoose.connection.dropDatabase();
-    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init()]);
+    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init()]);
   });
   afterAll(async () => { await mongoose.disconnect(); });
 
@@ -89,6 +98,7 @@ describe("identity and laboratory tenant access", () => {
     const third = await request(app).post("/api/v1/auth/register").send({
       name: "Casey Technician", email: "casey@example.test", password: "A-third-strong-password-2026"
     });
+    thirdUserToken = third.body.accessToken;
     const add = () => request(app).post(`/api/v1/organizations/${firstOrganizationId}/members`)
       .set("Authorization", `Bearer ${firstUserToken}`)
       .send({ email: "casey@example.test", role: "technician" });
@@ -121,4 +131,55 @@ describe("identity and laboratory tenant access", () => {
     const untrusted = await request(app).post("/api/v1/auth/logout").set("Origin", "https://attacker.example");
     expect(untrusted.status).toBe(403);
   });
+
+  it("enforces controlled method publication and independent result approval", async () => {
+    const root = `/api/v1/organizations/${firstOrganizationId}`;
+    const ownerAuth = { Authorization: `Bearer ${firstUserToken}` };
+    const site = await request(app).post(root + "/lab-sites").set(ownerAuth).send({name:"M4 Test Lab",code:"M4-LAB"});
+    expect(site.status).toBe(201);
+    const sample = await request(app).post(root + "/samples").set(ownerAuth).send({
+      siteId:site.body.site._id,accessionNumber:"M4-ACC-001",name:"Water sample M4",sampleType:"Water",condition:"acceptable"
+    });
+    expect(sample.status).toBe(201);
+    const method = await request(app).post(root + "/test-methods").set(ownerAuth).send({
+      methodCode:"PH-ELECTRODE",name:"pH by electrode",analyte:"pH",sampleTypes:["Water"],resultType:"numeric",
+      unit:"pH",referenceRange:{min:6.5,max:8.5},procedureSummary:"Calibrate electrode and measure the sample at controlled temperature."
+    });
+    expect(method.status).toBe(201);
+    const methodId = method.body.method._id as string;
+    const selfPublish = await request(app).post(root + `/test-methods/${methodId}/publish`).set(ownerAuth).send({});
+    expect(selfPublish.status).toBe(409);
+    expect(selfPublish.body.error.code).toBe("MAKER_CHECKER_REQUIRED");
+    const published = await request(app).post(root + `/test-methods/${methodId}/publish`).set("Authorization",`Bearer ${secondUserToken}`).send({});
+    expect(published.status).toBe(201);
+    const order = await request(app).post(root + "/test-orders").set(ownerAuth).send({
+      siteId:site.body.site._id,sampleId:sample.body.sample._id,methodVersionId:methodId,orderNumber:"M4-ORDER-001",priority:"routine"
+    });
+    expect(order.status).toBe(201);
+    const orderId = order.body.order._id as string;
+    const started = await request(app).patch(root + `/test-orders/${orderId}/status`).set("Authorization",`Bearer ${thirdUserToken}`).send({status:"in_progress"});
+    expect(started.status).toBe(200);
+    const result = await request(app).post(root + `/test-orders/${orderId}/results`).set(ownerAuth).send({value:7.2,unit:"pH",notes:"Fictional quality-control result"});
+    expect(result.status).toBe(201);
+    const resultId = result.body.result._id as string;
+    const selfReview = await request(app).post(root + `/test-results/${resultId}/review`).set(ownerAuth).send({decision:"approved"});
+    expect(selfReview.status).toBe(409);
+    expect(selfReview.body.error.code).toBe("MAKER_CHECKER_REQUIRED");
+    const technicianReview = await request(app).post(root + `/test-results/${resultId}/review`).set("Authorization",`Bearer ${thirdUserToken}`).send({decision:"approved"});
+    expect(technicianReview.status).toBe(403);
+    const approved = await request(app).post(root + `/test-results/${resultId}/review`).set("Authorization",`Bearer ${secondUserToken}`).send({decision:"approved"});
+    expect(approved.status).toBe(201);
+    const results = await request(app).get(root + `/test-orders/${orderId}/results`).set(ownerAuth);
+    expect(results.status).toBe(200);
+    expect(results.body.results[0].review.decision).toBe("approved");
+    const events = await request(app).get(root + `/test-orders/${orderId}/events`).set(ownerAuth);
+    expect(events.status).toBe(200);
+    expect(events.body.events.map((item:{eventType:string})=>item.eventType)).toEqual(expect.arrayContaining(["test_order_created","test_order_started","result_submitted","result_approved"]));
+    const completed = await request(app).get(root + `/test-orders?status=completed`).set(ownerAuth);
+    expect(completed.status).toBe(200);
+    expect(completed.body.orders.some((item:{_id:string})=>item._id===orderId)).toBe(true);
+    const sampleAfter = await request(app).get(root + `/samples/${sample.body.sample._id}`).set(ownerAuth);
+    expect(sampleAfter.body.sample.status).toBe("completed");
+  });
+
 });

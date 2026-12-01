@@ -79,6 +79,17 @@ The integration tests require a reachable MongoDB instance; CI provisions MongoD
 
 Access tokens are held in frontend memory, not localStorage. Refresh credentials use HttpOnly cookies with strict SameSite policy and production Secure cookies. Organization and role authority is derived from persisted membership, never from client-supplied organization IDs or role claims.
 
-Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, controlled method versioning, result entry/approval, quality workflows, retention controls, instrument integrations and validated electronic records compliance remain future work.
+Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, multi-analyte method panels, post-approval result amendments, retention controls, instrument integrations and validated electronic records compliance remain future work. Milestone 4 adds immutable controlled method versions, test orders, result submission, independent maker-checker review and append-only workflow events.
 
 The dashboard still contains fictional sample and workload data. Do not enter real specimens, patient data, research-confidential material or reportable results. This repository does not claim validated LIMS operation, GxP compliance, clinical/diagnostic suitability or regulatory certification.
+
+## Milestone 4 — Controlled methods, test orders & result review
+
+- Organization-scoped, immutable controlled method versions with separate reviewer publication.
+- Test orders link a registered sample to an active lab site and the latest published compatible method version.
+- Technicians submit immutable, versioned numeric/text/qualitative results; numeric range checks are calculated server-side.
+- Independent maker-checker approval prevents the submitter from approving their own result.
+- Rejected results require a note and allow a new version; approved results complete the order and update sample lifecycle state.
+- Append-only workflow events record method publication, order execution and result review decisions.
+
+See [Milestone 4 implementation notes](docs/milestone-4-controlled-methods-results-review.md). This remains an engineering preview, not a validated LIMS or clinical diagnostic system.

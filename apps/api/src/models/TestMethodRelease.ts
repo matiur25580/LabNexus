@@ -1,0 +1,5 @@
+import {model,Schema,type InferSchemaType} from "mongoose";
+const schema=new Schema({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true,immutable:true},methodVersion:{type:Schema.Types.ObjectId,ref:"TestMethodVersion",required:true,immutable:true},approvedBy:{type:Schema.Types.ObjectId,ref:"User",required:true,immutable:true},publishedAt:{type:Date,required:true,default:Date.now,immutable:true}},{versionKey:false,timestamps:false});
+schema.index({methodVersion:1},{unique:true});schema.index({organization:1,publishedAt:-1});
+schema.pre("save",function(){if(!this.isNew)throw new Error("Method release records are append-only");});for(const op of ["findOneAndUpdate","updateOne","updateMany","deleteOne","deleteMany","findOneAndDelete","replaceOne"] as const)schema.pre(op,function(){throw new Error("Method release records are append-only");});
+export type TestMethodRelease=InferSchemaType<typeof schema>;export const TestMethodReleaseModel=model("TestMethodRelease",schema);

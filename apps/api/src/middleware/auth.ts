@@ -43,14 +43,14 @@ export const requireOrganizationMembership: RequestHandler = asyncHandler(async 
 });
 
 const permissions: Record<OrganizationRole, string[]> = {
-  owner: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
-  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
-  principal_investigator: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
-  lab_manager: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody"],
-  technician: ["organization:read", "workspace:read", "sites:read", "samples:read", "samples:manage", "samples:custody"],
-  quality_reviewer: ["organization:read", "workspace:read", "sites:read", "samples:read"],
-  auditor: ["organization:read", "members:read", "workspace:read", "sites:read", "samples:read"],
-  read_only_analyst: ["organization:read", "workspace:read", "sites:read", "samples:read"]
+  owner: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody", "methods:read", "methods:manage", "methods:publish", "tests:read", "tests:manage", "tests:execute", "results:read", "results:enter", "results:approve"],
+  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody", "methods:read", "methods:manage", "methods:publish", "tests:read", "tests:manage", "tests:execute", "results:read", "results:enter", "results:approve"],
+  principal_investigator: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody", "methods:read", "methods:manage", "tests:read", "tests:manage", "results:read", "results:enter"],
+  lab_manager: ["organization:read", "members:read", "workspace:read", "sites:read", "sites:manage", "samples:read", "samples:manage", "samples:custody", "methods:read", "methods:manage", "tests:read", "tests:manage", "tests:execute", "results:read", "results:enter"],
+  technician: ["organization:read", "workspace:read", "sites:read", "samples:read", "samples:manage", "samples:custody", "methods:read", "tests:read", "tests:execute", "results:read", "results:enter"],
+  quality_reviewer: ["organization:read", "workspace:read", "sites:read", "samples:read", "methods:read", "methods:publish", "tests:read", "results:read", "results:approve"],
+  auditor: ["organization:read", "members:read", "workspace:read", "sites:read", "samples:read", "methods:read", "tests:read", "results:read"],
+  read_only_analyst: ["organization:read", "workspace:read", "sites:read", "samples:read", "methods:read", "tests:read", "results:read"]
 };
 export function requirePermission(permission: string): RequestHandler {
   return (req, _res, next) => {
