@@ -1,10 +1,10 @@
+import LabOperations from "./LabOperations";
 import {Activity,AlertTriangle,ArrowUpRight,Beaker,CalendarDays,CheckCircle2,ChevronDown,ClipboardList,FlaskConical,LayoutDashboard,Microscope,Package,Plus,Search,Settings2,ShieldCheck,TestTube2,Users} from "lucide-react";
 const samples=[
  {id:"SMP-26-0841",name:"River water — upstream",type:"Environmental",received:"Today · 09:42",tests:"4 requested",stage:"In analysis",tone:"blue"},
  {id:"SMP-26-0838",name:"Batch QC — reagent lot R18",type:"Quality control",received:"Today · 08:16",tests:"3 requested",stage:"Awaiting review",tone:"amber"},
  {id:"SMP-26-0832",name:"Soil core — site Delta",type:"Research",received:"Yesterday",tests:"6 requested",stage:"Registered",tone:"green"}
 ];
-import LabOperations from "./LabOperations";
 export default function App({organizationId,token,role}:{organizationId:string;token:string;role:string}){return <div className="shell">
 <aside className="sidebar"><div className="brand"><div className="brand-mark"><FlaskConical size={20}/></div><div><strong>LabNexus</strong><span>LAB OPERATIONS</span></div></div>
 <div className="workspace"><div className="workspace-avatar">LN</div><div><b>Laboratory workspace</b><small>Illustrative operations view</small></div><ChevronDown size={15}/></div>
