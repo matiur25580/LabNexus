@@ -67,6 +67,17 @@ The integration tests require a reachable MongoDB instance; CI provisions MongoD
 
 Access tokens are held in frontend memory, not localStorage. Refresh credentials use HttpOnly cookies with strict SameSite policy and production Secure cookies. Organization and role authority is derived from persisted membership, never from client-supplied organization IDs or role claims.
 
-Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, lab/site-level scopes, sample/specimen records, controlled method versioning, chain of custody, result entry/approval, immutable audit history, retention controls, instrument integrations and validated electronic records compliance remain future work.
+Member addition currently supports already registered active users only; invitation email delivery and owner transfer are not implemented. SSO, MFA, controlled method versioning, test orders, result entry/approval, immutable audit history, retention controls, instrument integrations and validated electronic records compliance remain future work. Milestone 3 adds site-scoped access, equipment metadata, sample accessioning and append-only sample custody events.
 
 The dashboard still contains fictional sample and workload data. Do not enter real specimens, patient data, research-confidential material or reportable results. This repository does not claim validated LIMS operation, GxP compliance, clinical/diagnostic suitability or regulatory certification.
+
+## Milestone 3 — Laboratory sites, equipment & sample accessioning
+
+- Organization-owned laboratory sites with explicit site-level user permission grants.
+- Site-scoped equipment register with operational status and calibration date validation.
+- Sample accession records with unique organization accession numbers, source, receiving condition, priority and controlled lifecycle transitions.
+- Automatic receipt custody event plus append-only custody event history.
+- Site-level access isolation is enforced independently from organization membership and role.
+- React workspace supports site selection, equipment registration, sample accessioning, custody history and site-grant assignment.
+
+See [Milestone 3 documentation](docs/milestone-3-sites-sample-accessioning.md). Use fictional sample data only; no patient identifiers, diagnostic results, instrument connectivity or regulatory validation is included.
