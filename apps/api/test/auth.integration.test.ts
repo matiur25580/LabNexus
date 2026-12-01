@@ -6,6 +6,11 @@ import { UserModel } from "../src/models/User.js";
 import { OrganizationModel } from "../src/models/Organization.js";
 import { MembershipModel } from "../src/models/Membership.js";
 import { RefreshSessionModel } from "../src/models/RefreshSession.js";
+import { LabSiteModel } from "../src/models/LabSite.js";
+import { SiteAccessGrantModel } from "../src/models/SiteAccessGrant.js";
+import { EquipmentModel } from "../src/models/Equipment.js";
+import { SampleModel } from "../src/models/Sample.js";
+import { SampleCustodyEventModel } from "../src/models/SampleCustodyEvent.js";
 
 const origin = "http://localhost:5173";
 let firstUserToken = "";
@@ -18,7 +23,7 @@ describe("identity and laboratory tenant access", () => {
   beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/labnexus_test");
     await mongoose.connection.dropDatabase();
-    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init()]);
+    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SiteAccessGrantModel.init(), EquipmentModel.init(), SampleModel.init(), SampleCustodyEventModel.init()]);
   });
   afterAll(async () => { await mongoose.disconnect(); });
 
@@ -121,4 +126,55 @@ describe("identity and laboratory tenant access", () => {
     const untrusted = await request(app).post("/api/v1/auth/logout").set("Origin", "https://attacker.example");
     expect(untrusted.status).toBe(403);
   });
+
+  it("enforces site-level grants and records sample accessioning custody", async () => {
+    const root = `/api/v1/organizations/${firstOrganizationId}`;
+    const ownerAuth = { Authorization: `Bearer ${firstUserToken}` };
+    const createdSite = await request(app).post(root + "/sites").set(ownerAuth).send({
+      siteCode: "NORTH-01", name: "North Research Laboratory", type: "research",
+      address: { city: "Kolkata", country: "IN" }
+    });
+    expect(createdSite.status).toBe(201);
+    const siteId = createdSite.body.site._id as string;
+    const equipment = await request(app).post(root + `/sites/${siteId}/equipment`).set(ownerAuth).send({
+      equipmentCode: "BAL-001", name: "Analytical Balance", category: "measurement", manufacturer: "Example Instruments",
+      calibrationDueAt: "2027-12-01T00:00:00.000Z"
+    });
+    expect(equipment.status).toBe(201);
+    const sample = await request(app).post(root + `/sites/${siteId}/samples`).set(ownerAuth).send({
+      accessionNumber: "ACC-2026-0001", sampleType: "Surface water", source: "environmental",
+      collectedAt: "2026-11-30T08:00:00.000Z", receivedCondition: "acceptable", priority: "urgent",
+      containerType: "Sterile bottle", quantity: 250, unitOfMeasure: "mL", notes: "Fictional test sample"
+    });
+    expect(sample.status).toBe(201);
+    const sampleId = sample.body.sample._id as string;
+    const custody = await request(app).get(root + `/sites/${siteId}/samples/${sampleId}/custody`).set(ownerAuth);
+    expect(custody.status).toBe(200);
+    expect(custody.body.events).toHaveLength(1);
+    expect(custody.body.events[0].eventType).toBe("received");
+
+    const beforeGrant = await request(app).get(root + "/sites").set("Authorization", `Bearer ${secondUserToken}`);
+    expect(beforeGrant.status).toBe(200);
+    expect(beforeGrant.body.sites).toHaveLength(0);
+    const members = await request(app).get(root + "/members").set(ownerAuth);
+    const morgan = members.body.members.find((item: {user:{email:string}}) => item.user.email === "morgan@example.test");
+    expect(morgan).toBeDefined();
+    const grant = await request(app).post(root + `/sites/${siteId}/access`).set(ownerAuth).send({
+      userId: morgan.user.id,
+      permissions: ["site:read", "equipment:read", "samples:read", "samples:custody:read"]
+    });
+    expect(grant.status).toBe(201);
+    const afterGrant = await request(app).get(root + "/sites").set("Authorization", `Bearer ${secondUserToken}`);
+    expect(afterGrant.body.sites).toHaveLength(1);
+    const samples = await request(app).get(root + `/sites/${siteId}/samples`).set("Authorization", `Bearer ${secondUserToken}`);
+    expect(samples.status).toBe(200);
+    expect(samples.body.samples).toHaveLength(1);
+    const revoke = await request(app).patch(root + `/sites/${siteId}/access/${morgan.user.id}/revoke`).set(ownerAuth);
+    expect(revoke.status).toBe(200);
+    const afterRevoke = await request(app).get(root + "/sites").set("Authorization", `Bearer ${secondUserToken}`);
+    expect(afterRevoke.body.sites).toHaveLength(0);
+    const deniedSamples = await request(app).get(root + `/sites/${siteId}/samples`).set("Authorization", `Bearer ${secondUserToken}`);
+    expect(deniedSamples.status).toBe(404);
+  });
+
 });
