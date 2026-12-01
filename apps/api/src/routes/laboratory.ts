@@ -11,7 +11,8 @@ import {UserModel} from "../models/User.js";
 import {validateCustodyAction,type CustodyAction} from "../services/sample-custody.js";
 
 export const laboratoryRouter=Router();
-laboratoryRouter.use(authenticate,requireOrganizationMembership);
+laboratoryRouter.use(authenticate);
+laboratoryRouter.use('/:organizationId',requireOrganizationMembership);
 const siteSchema=z.object({name:z.string().trim().min(2).max(120),code:z.string().trim().min(2).max(24).regex(/^[A-Za-z0-9_-]+$/),address:z.string().trim().max(300).optional(),timezone:z.string().trim().min(1).max(64).default("UTC")});
 const sampleSchema=z.object({siteId:z.string().refine(mongoose.isValidObjectId),accessionNumber:z.string().trim().min(3).max(48).regex(/^[A-Za-z0-9._/-]+$/),name:z.string().trim().min(2).max(160),sampleType:z.string().trim().min(2).max(80),source:z.string().trim().max(160).optional(),collectedAt:z.string().datetime().optional(),condition:z.enum(["acceptable","damaged","temperature_excursion","unknown"]).default("unknown"),currentLocation:z.string().trim().max(160).optional(),notes:z.string().trim().max(2000).optional()});
 const custodySchema=z.object({action:z.enum(["received","transferred","checked_in","aliquoted","disposed"]),toLocation:z.string().trim().max(160).optional(),toCustodianId:z.string().refine(mongoose.isValidObjectId).optional(),note:z.string().trim().max(500).optional()});
@@ -83,7 +84,7 @@ laboratoryRouter.post("/:organizationId/samples/:sampleId/custody",requirePermis
  if(!policy.valid)throw new HttpError(409,"INVALID_CUSTODY_TRANSITION",policy.reason??"The custody action is not valid.");
  if(input.action==="transferred"&&currentCustodian&&String(currentCustodian)!==String(req.authUser!._id))throw new HttpError(403,"CURRENT_CUSTODIAN_REQUIRED","Only the current custodian may transfer this sample.");
  if(input.action==="received"&&sample.status!=="registered")throw new HttpError(409,"SAMPLE_ALREADY_RECEIVED","The sample has already been received.");
- const event=await SampleCustodyEventModel.create({organization:organizationId(req),sample:sample._id,sequence:(latest?.sequence??0)+1,action:input.action,fromLocation:sample.currentLocation, toLocation:input.toLocation,fromCustodian:currentCustodian,toCustodian:targetCustodian??(input.action==="received"?req.authUser!._id:undefined),note:input.note,actor:req.authUser!._id,occurredAt:new Date()});
+ const event=await SampleCustodyEventModel.create({organization:organizationId(req),sample:sample._id,sequence:(latest?.sequence??0)+1,action:input.action,fromLocation:sample.currentLocation, toLocation:input.toLocation,fromCustodian:currentCustodian,toCustodian:targetCustodian??(input.action==="received"?req.authUser!._id:currentCustodian),note:input.note,actor:req.authUser!._id,occurredAt:new Date()});
  if(input.action==="received"){sample.status="received";sample.receivedAt=new Date();sample.receivedBy=req.authUser!._id;}
  if(input.action==="aliquoted")sample.status="in_processing";
  if(input.action==="disposed")sample.status="disposed";
