@@ -1,0 +1,4 @@
+import {model,Schema,type InferSchemaType} from "mongoose";
+const labSiteSchema=new Schema({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true,immutable:true},name:{type:String,required:true,trim:true,minlength:2,maxlength:120},code:{type:String,required:true,trim:true,uppercase:true,minlength:2,maxlength:24},address:{type:String,trim:true,maxlength:300},timezone:{type:String,required:true,default:"UTC",maxlength:64},status:{type:String,enum:["active","inactive"],default:"active",required:true},createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true,immutable:true}},{timestamps:true});
+labSiteSchema.index({organization:1,code:1},{unique:true});labSiteSchema.index({organization:1,status:1,name:1});
+export type LabSite=InferSchemaType<typeof labSiteSchema>;export const LabSiteModel=model("LabSite",labSiteSchema);
