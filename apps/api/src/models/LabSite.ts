@@ -1,0 +1,7 @@
+import mongoose,{Schema} from "mongoose";
+export const SITE_TYPES=["clinical","research","academic","industrial","environmental","other"] as const;
+export interface LabSiteDocument extends mongoose.Document {organization:mongoose.Types.ObjectId;siteCode:string;name:string;type:typeof SITE_TYPES[number];status:"active"|"inactive";timezone?:string;address?:{line1?:string;city?:string;region?:string;postalCode?:string;country:string};}
+const address=new Schema({line1:{type:String,trim:true,maxlength:160},city:{type:String,trim:true,maxlength:100},region:{type:String,trim:true,maxlength:100},postalCode:{type:String,trim:true,maxlength:24},country:{type:String,trim:true,uppercase:true,required:true,maxlength:2}},{_id:false});
+const schema=new Schema<LabSiteDocument>({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true},siteCode:{type:String,required:true,trim:true,uppercase:true,maxlength:40},name:{type:String,required:true,trim:true,minlength:2,maxlength:160},type:{type:String,enum:SITE_TYPES,required:true},status:{type:String,enum:["active","inactive"],default:"active",required:true},timezone:{type:String,trim:true,maxlength:80},address:{type:address}},{timestamps:true,versionKey:false});
+schema.index({organization:1,siteCode:1},{unique:true});schema.index({organization:1,status:1,type:1});
+export const LabSiteModel=mongoose.models.LabSite as mongoose.Model<LabSiteDocument>||mongoose.model<LabSiteDocument>("LabSite",schema);
