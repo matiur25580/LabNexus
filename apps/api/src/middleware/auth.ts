@@ -43,11 +43,11 @@ export const requireOrganizationMembership: RequestHandler = asyncHandler(async 
 });
 
 const permissions: Record<OrganizationRole, string[]> = {
-  owner: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:list", "sites:create", "sites:assign", "sites:manage", "equipment:manage", "samples:manage"],
-  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:list", "sites:create", "sites:assign", "sites:manage", "equipment:manage", "samples:manage"],
-  principal_investigator: ["organization:read", "members:read", "workspace:read", "sites:list", "sites:create", "equipment:read", "samples:manage"],
+  owner: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:list", "sites:create", "sites:assign", "sites:manage", "equipment:read", "equipment:manage", "samples:read", "samples:manage", "samples:custody:read"],
+  lab_administrator: ["organization:read", "members:read", "members:manage", "workspace:read", "sites:list", "sites:create", "sites:assign", "sites:manage", "equipment:read", "equipment:manage", "samples:read", "samples:manage", "samples:custody:read"],
+  principal_investigator: ["organization:read", "members:read", "workspace:read", "sites:list", "sites:create", "equipment:read", "samples:read", "samples:manage", "samples:custody:read"],
   lab_manager: ["organization:read", "members:read", "workspace:read", "sites:list", "sites:create", "sites:assign", "sites:manage", "equipment:manage", "samples:manage"],
-  technician: ["organization:read", "workspace:read", "sites:list", "equipment:read", "samples:manage"],
+  technician: ["organization:read", "workspace:read", "sites:list", "equipment:read", "samples:read", "samples:manage", "samples:custody:read"],
   quality_reviewer: ["organization:read", "workspace:read", "sites:list", "equipment:read", "samples:read", "samples:custody:read"],
   auditor: ["organization:read", "members:read", "workspace:read", "sites:list", "equipment:read", "samples:read", "samples:custody:read"],
   read_only_analyst: ["organization:read", "workspace:read", "sites:list", "equipment:read", "samples:read"]
