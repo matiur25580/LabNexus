@@ -1,0 +1,6 @@
+import mongoose,{Schema} from "mongoose";
+export const SITE_PERMISSIONS=["site:read","site:manage","equipment:read","equipment:manage","samples:read","samples:manage","samples:custody:read","samples:custody:record"] as const;
+export interface SiteAccessGrantDocument extends mongoose.Document {organization:mongoose.Types.ObjectId;site:mongoose.Types.ObjectId;user:mongoose.Types.ObjectId;permissions:typeof SITE_PERMISSIONS[number][];status:"active"|"revoked";grantedBy:mongoose.Types.ObjectId;revokedAt?:Date;}
+const schema=new Schema<SiteAccessGrantDocument>({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true},site:{type:Schema.Types.ObjectId,ref:"LabSite",required:true},user:{type:Schema.Types.ObjectId,ref:"User",required:true},permissions:{type:[String],enum:SITE_PERMISSIONS,required:true},status:{type:String,enum:["active","revoked"],default:"active",required:true},grantedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},revokedAt:Date},{timestamps:true,versionKey:false});
+schema.index({site:1,user:1},{unique:true});schema.index({organization:1,user:1,status:1});schema.index({site:1,status:1});
+export const SiteAccessGrantModel=mongoose.models.SiteAccessGrant as mongoose.Model<SiteAccessGrantDocument>||mongoose.model<SiteAccessGrantDocument>("SiteAccessGrant",schema);
