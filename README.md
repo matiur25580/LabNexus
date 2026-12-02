@@ -93,3 +93,24 @@ The dashboard still contains fictional sample and workload data. Do not enter re
 - Append-only workflow events record method publication, order execution and result review decisions.
 
 See [Milestone 4 implementation notes](docs/milestone-4-controlled-methods-results-review.md). This remains an engineering preview, not a validated LIMS or clinical diagnostic system.
+
+## Milestone 5 — Instrument registry & calibration governance
+
+- Tenant/site-scoped instrument register with unique asset tags and serial numbers.
+- Calibration submissions include reference standard, result, date, next due date and certificate metadata.
+- Independent calibration review; instrument becomes serviceable only after approved passing calibration.
+- Test orders can optionally reference an instrument only when it is serviceable, assigned to the same site and in calibration date.
+
+See [Milestone 5 documentation](docs/milestone-5-instrument-registry-calibration.md).
+
+## Milestone 6 — QC control material, runs & review
+
+- Site/method-linked QC control lots with target mean, standard deviation, unit and expiry.
+- Immutable QC runs calculate deterministic z-score flags: in-control (≤2SD), warning (>2SD to 3SD), out-of-control (>3SD).
+- Out-of-control runs quarantine the instrument; release requires current approved calibration and independently accepted subsequent in-control/warning QC.
+- Append-only quality events and operational summary for calibration due dates, control lot expiry, instrument status and QC run decisions.
+- React workspace for instrument registration, calibration, QC lots, runs and independent reviews.
+
+See [Milestone 6 documentation](docs/milestone-6-quality-control-runs.md).
+
+**Scope boundary:** No instrument telemetry, automated calibration notifications, certificate verification, complete Westgard multirule QC, patient result auto-release, clinical/GxP validation or accreditation certification. Control/calibration references are metadata only.
