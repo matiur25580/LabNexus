@@ -114,3 +114,26 @@ See [Milestone 5 implementation notes](docs/milestone-5-equipment-registry.md).
 See [Milestone 6 implementation notes](docs/milestone-6-equipment-calibration-maintenance.md).
 
 These are user-entered equipment and service records, not instrument telemetry or verified calibration certificates. No document upload, calibration calculations, automated reminders, vendor integrations or regulatory validation is provided.
+
+## Milestone 7 — QC control material & statistical runs
+
+- Site-scoped QC control lots are linked to published numeric method versions and store target mean, standard deviation, unit and expiry.
+- QC runs link a control lot, method and existing lab equipment asset; equipment must be current on calibration.
+- Deterministic single-result flags: |z| ≤ 2 in-control, >2 to 3 warning, and >3 out-of-control.
+- Out-of-control runs place equipment out of service on a dedicated quality hold.
+- Test-order creation rejects equipment that is out of calibration or on QC hold.
+
+See [Milestone 7 documentation](docs/milestone-7-qc-control-material-and-runs.md).
+
+## Milestone 8 — Independent QC review & quality holds
+
+- Every QC run receives an independent accepted/rejected review; the operator cannot review their own run.
+- Accepting an out-of-control result does not release the hold.
+- Requalification requires a current passed calibration and a subsequent in-control/warning QC run accepted by an independent reviewer.
+- Only that accepted subsequent run clears the QC hold and restores equipment to active status.
+- Append-only quality event history and 30-day QC/calibration/expiry summary reporting.
+- React workspace for QC control lots, run entry, independent review and hold visibility.
+
+See [Milestone 8 documentation](docs/milestone-8-independent-qc-review-and-quality-holds.md).
+
+**Scope boundary:** The ±2SD/±3SD logic is a simple single-result control flag, not a full Westgard multirule QC program. No clinical/GxP validation, accreditation certification, regulatory release decision or instrument telemetry is claimed.
