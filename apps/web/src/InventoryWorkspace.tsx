@@ -13,7 +13,7 @@ export default function InventoryWorkspace({organizationId,token,role,sites}:{or
  useEffect(()=>{void Promise.resolve().then(reload).catch(e=>setError(e instanceof Error?e.message:"Unable to load inventory"));},[reload]);
  const perform=async(fn:()=>Promise<void>)=>{setBusy(true);setError("");try{await fn();await reload();}catch(e){setError(e instanceof Error?e.message:"Inventory action failed");}finally{setBusy(false);}};
  const createMaterial=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{await request("/materials","POST",catalog);setCatalog({code:"",name:"",category:"reagent",unit:"mg",reorderLevel:0});});};
- const receive=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{await request("/materials/"+selectedMaterial?._id+"/lots","POST",{...receipt,expiresAt:receipt.expiresAt?new Date(receipt.expiresAt).toISOString():undefined});setReceipt({siteId:"",lotNumber:"",supplier:"",quantity:1,expiresAt:"",notes:""});});};
+ const receive=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{await request("/materials/"+(selectedMaterial?._id??"")+"/lots","POST",{...receipt,expiresAt:receipt.expiresAt?new Date(receipt.expiresAt).toISOString():undefined});setReceipt({siteId:"",lotNumber:"",supplier:"",quantity:1,expiresAt:"",notes:""});});};
  const selectedMaterial=materials.find(m=>m._id===selected);
  const receiveFor=(material:Material)=>{setSelected(material._id);setReceipt(v=>({...v,siteId:sites.find(s=>s.status==="active")?._id??""}));};
  const recordMovement=(lot:Lot,type:string)=>void perform(async()=>{await request("/material-lots/"+lot._id+"/movements","POST",{...move,type});});
