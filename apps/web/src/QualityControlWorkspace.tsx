@@ -7,7 +7,7 @@ type QualityEvent={_id:string;eventType:string;entityType:string;occurredAt:stri
 type Props={organizationId:string;token:string;role:string;sites:Site[]};
 const API=import.meta.env.VITE_API_URL??"http://localhost:4000/api/v1";
 export default function QualityControlWorkspace({organizationId,token,role,sites}:Props){
- const canManage=["owner","lab_administrator","principal_investigator","lab_manager"].includes(role),canRun=[...canManage,"technician"].includes(role),canReview=["owner","lab_administrator","quality_reviewer"].includes(role);
+ const canManage=["owner","lab_administrator","principal_investigator","lab_manager"].includes(role),canRun=["owner","lab_administrator","principal_investigator","lab_manager","technician"].includes(role),canReview=["owner","lab_administrator","quality_reviewer"].includes(role);
  const [equipment,setEquipment]=useState<Equipment[]>([]),[methods,setMethods]=useState<Method[]>([]),[lots,setLots]=useState<ControlLot[]>([]),[runs,setRuns]=useState<QCRun[]>([]),[events,setEvents]=useState<QualityEvent[]>([]),[summary,setSummary]=useState<Record<string,unknown>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [lotForm,setLotForm]=useState({siteId:"",methodVersionId:"",controlName:"Normal control",lotNumber:"QC-LOT-001",unit:"mg/L",targetMean:10,standardDeviation:0.5,expiresAt:new Date(Date.now()+90*86400000).toISOString().slice(0,10)});
  const [runForm,setRunForm]=useState({equipmentId:"",methodVersionId:"",controlLotId:"",observedValue:10});
