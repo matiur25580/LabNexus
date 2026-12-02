@@ -182,4 +182,47 @@ describe("identity and laboratory tenant access", () => {
     expect(sampleAfter.body.sample.status).toBe("completed");
   });
 
+  it("registers tenant equipment and enforces calibration hold and retirement lifecycle", async () => {
+    const root = `/api/v1/organizations/${firstOrganizationId}`;
+    const ownerAuth = { Authorization: `Bearer ${firstUserToken}` };
+    const site = await request(app).post(root + "/lab-sites").set(ownerAuth).send({name:"Equipment Test Site",code:"EQ-TEST"});
+    expect(site.status).toBe(201);
+    const registered = await request(app).post(root + "/equipment").set(ownerAuth).send({
+      siteId:site.body.site._id,assetCode:"BAL-TEST-001",name:"Analytical balance",category:"Balance",
+      manufacturer:"Example Instruments",modelNumber:"AX-200",serialNumber:"SN-TEST-001",criticality:"high",
+      nextCalibrationDueAt:new Date(Date.now()+86400000*30).toISOString()
+    });
+    expect(registered.status).toBe(201);
+    const equipmentId = registered.body.equipment._id as string;
+    const technicianRead = await request(app).get(root + "/equipment").set("Authorization",`Bearer ${thirdUserToken}`);
+    expect(technicianRead.status).toBe(200);
+    const technicianCreate = await request(app).post(root + "/equipment").set("Authorization",`Bearer ${thirdUserToken}`).send({
+      siteId:site.body.site._id,assetCode:"BAL-TEST-002",name:"Restricted balance",category:"Balance"
+    });
+    expect(technicianCreate.status).toBe(403);
+    const failedCalibration = await request(app).post(root + `/equipment/${equipmentId}/events`).set(ownerAuth).send({
+      eventType:"calibration",outcome:"failed",performedAt:new Date().toISOString(),
+      notes:"Calibration failed against the reference standard."
+    });
+    expect(failedCalibration.status).toBe(201);
+    expect(failedCalibration.body.equipment.status).toBe("out_of_service");
+    expect(failedCalibration.body.equipment.nextCalibrationDueAt).toBeUndefined();
+    const history = await request(app).get(root + `/equipment/${equipmentId}/events`).set(ownerAuth);
+    expect(history.status).toBe(200);
+    expect(history.body.events).toHaveLength(1);
+    expect(history.body.events[0].outcome).toBe("failed");
+    const retired = await request(app).post(root + `/equipment/${equipmentId}/events`).set(ownerAuth).send({
+      eventType:"retirement",outcome:"not_applicable",performedAt:new Date().toISOString(),
+      notes:"Asset retired after failed calibration and review."
+    });
+    expect(retired.status).toBe(201);
+    expect(retired.body.equipment.status).toBe("retired");
+    const afterRetirement = await request(app).post(root + `/equipment/${equipmentId}/events`).set(ownerAuth).send({
+      eventType:"calibration",outcome:"failed",performedAt:new Date().toISOString(),
+      notes:"Attempted event after retirement."
+    });
+    expect(afterRetirement.status).toBe(409);
+    expect(afterRetirement.body.error.code).toBe("EQUIPMENT_RETIRED");
+  });
+
 });

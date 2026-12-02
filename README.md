@@ -93,3 +93,24 @@ The dashboard still contains fictional sample and workload data. Do not enter re
 - Append-only workflow events record method publication, order execution and result review decisions.
 
 See [Milestone 4 implementation notes](docs/milestone-4-controlled-methods-results-review.md). This remains an engineering preview, not a validated LIMS or clinical diagnostic system.
+
+## Milestone 5 — Laboratory equipment registry
+
+- Tenant-scoped equipment asset records linked to active lab sites.
+- Organization-unique asset codes, category, manufacturer/model/serial, criticality, warranty and calibration due metadata.
+- Search, pagination, lifecycle filtering and equipment due-date filtering.
+- Role-gated registration and read access.
+
+See [Milestone 5 implementation notes](docs/milestone-5-equipment-registry.md).
+
+## Milestone 6 — Calibration, maintenance & equipment lifecycle
+
+- Append-only calibration, preventive/corrective maintenance, qualification and retirement events.
+- Failed calibration/maintenance/qualification places equipment out of service; passed calibration requires a next due date.
+- Maintenance start/completion and terminal retirement transitions.
+- Atomic event sequence allocation, tenant-scoped history and role-gated event recording.
+- React equipment register and service history workspace.
+
+See [Milestone 6 implementation notes](docs/milestone-6-equipment-calibration-maintenance.md).
+
+These are user-entered equipment and service records, not instrument telemetry or verified calibration certificates. No document upload, calibration calculations, automated reminders, vendor integrations or regulatory validation is provided.
