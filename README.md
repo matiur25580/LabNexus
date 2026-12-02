@@ -137,3 +137,24 @@ See [Milestone 7 documentation](docs/milestone-7-qc-control-material-and-runs.md
 See [Milestone 8 documentation](docs/milestone-8-independent-qc-review-and-quality-holds.md).
 
 **Scope boundary:** The ±2SD/±3SD logic is a simple single-result control flag, not a full Westgard multirule QC program. No clinical/GxP validation, accreditation certification, regulatory release decision or instrument telemetry is claimed.
+
+
+## Milestone 9 — Laboratory materials & lot receiving
+
+- Organization-scoped catalogue for reagents, consumables, reference materials, culture media and other supplies.
+- Organization-unique material codes, units, categories and reorder thresholds.
+- Site-scoped lot receipt with supplier, receipt date, optional expiry and initial immutable receipt movement.
+- Tenant-derived access and role-gated catalogue and receiving APIs.
+
+See [Milestone 9 documentation](docs/milestone-9-laboratory-materials-and-lot-receiving.md).
+
+## Milestone 10 — Inventory ledger, expiry & reorder intelligence
+
+- Append-only, sequenced issue, adjustment and discard movements with actor, note, reference and resulting balance.
+- Conditional stock updates prevent negative balances and expired/quarantined lot issue.
+- Lot-level movement history, 30-day expiry watch, expired stock visibility and reorder threshold alerts.
+- Separate inventory read, catalogue, receipt and movement permissions.
+
+See [Milestone 10 documentation](docs/milestone-10-inventory-ledger-expiry-and-reorder-intelligence.md).
+
+**Inventory boundary:** Stock is operator-maintained; no purchasing/ERP integration, physical stock verification, supplier certification or regulatory release is claimed.

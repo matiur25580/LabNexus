@@ -1,0 +1,5 @@
+import {model,Schema,type InferSchemaType} from "mongoose";
+export const LAB_MATERIAL_CATEGORIES=["reagent","consumable","reference_material","culture_media","other"] as const;
+const schema=new Schema({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true,immutable:true},code:{type:String,required:true,trim:true,uppercase:true,minlength:2,maxlength:40},name:{type:String,required:true,trim:true,minlength:2,maxlength:160},category:{type:String,enum:LAB_MATERIAL_CATEGORIES,required:true},unit:{type:String,required:true,trim:true,minlength:1,maxlength:24},reorderLevel:{type:Number,required:true,min:0,default:0},status:{type:String,enum:["active","archived"],default:"active",required:true},createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true,immutable:true}},{timestamps:true,versionKey:false});
+schema.index({organization:1,code:1},{unique:true});schema.index({organization:1,status:1,category:1,name:1});
+export type LabMaterial=InferSchemaType<typeof schema>;export const LabMaterialModel=model("LabMaterial",schema);
