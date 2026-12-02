@@ -14,6 +14,7 @@
 - GET/POST /api/v1/organizations/:organizationId/qc-runs
 - POST /api/v1/organizations/:organizationId/qc-runs/:qcRunId/review
 - GET /api/v1/organizations/:organizationId/quality/summary
+- GET /api/v1/organizations/:organizationId/quality/events
 
 ## Permissions
 - quality:read — all lab roles.
