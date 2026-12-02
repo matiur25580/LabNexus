@@ -1,5 +1,6 @@
 import TestingWorkspace from "./TestingWorkspace.js";
 import EquipmentWorkspace from "./EquipmentWorkspace.js";
+import QualityControlWorkspace from "./QualityControlWorkspace.js";
 import {useEffect,useState,type FormEvent} from "react";
 type Site={_id:string;name:string;code:string;timezone:string;status:string};
 type Sample={_id:string;accessionNumber:string;name:string;sampleType:string;status:string;condition:string;site:{name:string}};
@@ -26,5 +27,6 @@ export default function App({organizationId,accessToken,role,userId}:{organizati
  {selected&&<section className="lab-panel lab-custody"><h2>{selected.accessionNumber} · {selected.name} — Chain of custody</h2>{events.map(ev=><div className="custody-event" key={ev._id}><b>#{ev.sequence} · {ev.action}</b><span>{ev.toLocation||"Location unchanged"}</span><small>{ev.actor?.name||"Member"} · {new Date(ev.occurredAt).toLocaleString()} · {ev.note||""}</small></div>)}{canManage&&selected.status!=="disposed"&&<form className="lab-form custody-form" onSubmit={append}><h3>Append custody event</h3><label>Action<select value={action} onChange={e=>V(e.target.value)}><option value="received">Received</option><option value="transferred">Transferred</option><option value="checked_in">Checked in</option><option value="aliquoted">Aliquoted</option><option value="disposed">Disposed</option></select></label><label>Destination<input value={location} onChange={e=>L(e.target.value)}/></label>{action==="transferred"&&<label>New custodian<select required value={custodian} onChange={e=>K(e.target.value)}><option value="">Select active member</option>{members.map(m=><option key={m.userId} value={m.userId}>{m.name} · {m.email}</option>)}</select></label>}<label>Note<input value={note} onChange={e=>F(e.target.value)}/></label><button disabled={busy}>Append event</button></form>}</section>}
  <TestingWorkspace organizationId={organizationId} token={accessToken} role={role} userId={userId} />
  <EquipmentWorkspace organizationId={organizationId} token={accessToken} role={role} />
- <div className="lab-boundary"><b>Engineering preview only</b><span>Fictional data only. Not validated for patient specimens, clinical diagnostics, reportable results or GxP workflows.</span></div><footer>LabNexus · Milestones 3–6</footer></main>;
+ <QualityControlWorkspace organizationId={organizationId} token={accessToken} role={role} sites={sites}/>
+ <div className="lab-boundary"><b>Engineering preview only</b><span>Fictional data only. Not validated for patient specimens, clinical diagnostics, reportable results or GxP workflows.</span></div><footer>LabNexus · Milestones 1–8</footer></main>;
 }
