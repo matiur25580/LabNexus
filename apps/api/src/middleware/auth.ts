@@ -52,9 +52,10 @@ const permissions: Record<OrganizationRole, string[]> = {
   auditor: ["organization:read", "members:read", "workspace:read", "sites:read", "samples:read", "methods:read", "tests:read", "results:read", "equipment:read", "quality:read"],
   read_only_analyst: ["organization:read", "workspace:read", "sites:read", "samples:read", "methods:read", "tests:read", "results:read", "equipment:read", "quality:read"]
 };
+export function hasPermission(role: OrganizationRole, permission: string): boolean { return permissions[role]?.includes(permission) ?? false; }
 export function requirePermission(permission: string): RequestHandler {
   return (req, _res, next) => {
-    if (!req.membership || !permissions[req.membership.role]?.includes(permission)) {
+    if (!req.membership || !hasPermission(req.membership.role, permission)) {
       next(new HttpError(403, "PERMISSION_DENIED", "You do not have permission to perform this action."));
       return;
     }
