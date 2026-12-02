@@ -1,6 +1,7 @@
 import TestingWorkspace from "./TestingWorkspace.js";
 import EquipmentWorkspace from "./EquipmentWorkspace.js";
 import QualityControlWorkspace from "./QualityControlWorkspace.js";
+import InventoryWorkspace from "./InventoryWorkspace.js";
 import {useEffect,useState,type FormEvent} from "react";
 type Site={_id:string;name:string;code:string;timezone:string;status:string};
 type Sample={_id:string;accessionNumber:string;name:string;sampleType:string;status:string;condition:string;site:{name:string}};
@@ -28,5 +29,6 @@ export default function App({organizationId,accessToken,role,userId}:{organizati
  <TestingWorkspace organizationId={organizationId} token={accessToken} role={role} userId={userId} />
  <EquipmentWorkspace organizationId={organizationId} token={accessToken} role={role} />
  <QualityControlWorkspace organizationId={organizationId} token={accessToken} role={role} sites={sites}/>
- <div className="lab-boundary"><b>Engineering preview only</b><span>Fictional data only. Not validated for patient specimens, clinical diagnostics, reportable results or GxP workflows.</span></div><footer>LabNexus · Milestones 1–8</footer></main>;
+ <InventoryWorkspace organizationId={organizationId} token={accessToken} role={role} sites={sites}/>
+ <div className="lab-boundary"><b>Engineering preview only</b><span>Fictional data only. Not validated for patient specimens, clinical diagnostics, reportable results or GxP workflows.</span></div><footer>LabNexus · Milestones 1–10</footer></main>;
 }
