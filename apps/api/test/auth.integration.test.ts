@@ -14,6 +14,12 @@ import { TestOrderModel } from "../src/models/TestOrder.js";
 import { TestResultModel } from "../src/models/TestResult.js";
 import { TestResultReviewModel } from "../src/models/TestResultReview.js";
 import { TestWorkflowEventModel } from "../src/models/TestWorkflowEvent.js";
+import { LabEquipmentModel } from "../src/models/LabEquipment.js";
+import { EquipmentEventModel } from "../src/models/EquipmentEvent.js";
+import { QCControlLotModel } from "../src/models/QCControlLot.js";
+import { QCRunModel } from "../src/models/QCRun.js";
+import { QCReviewModel } from "../src/models/QCReview.js";
+import { LabQualityEventModel } from "../src/models/LabQualityEvent.js";
 
 const origin = "http://localhost:5173";
 let firstUserToken = "";
@@ -27,7 +33,7 @@ describe("identity and laboratory tenant access", () => {
   beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/labnexus_test");
     await mongoose.connection.dropDatabase();
-    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init()]);
+    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init(), LabEquipmentModel.init(), EquipmentEventModel.init(), QCControlLotModel.init(), QCRunModel.init(), QCReviewModel.init(), LabQualityEventModel.init()]);
   });
   afterAll(async () => { await mongoose.disconnect(); });
 
@@ -223,6 +229,82 @@ describe("identity and laboratory tenant access", () => {
     });
     expect(afterRetirement.status).toBe(409);
     expect(afterRetirement.body.error.code).toBe("EQUIPMENT_RETIRED");
+  });
+
+  it("quarantines equipment after out-of-control QC and requires independent requalification", async () => {
+    const root = `/api/v1/organizations/${firstOrganizationId}`;
+    const ownerAuth = { Authorization: `Bearer ${firstUserToken}` };
+    const secondOwnerAuth = { Authorization: `Bearer ${secondUserToken}` };
+    const site = await request(app).post(root + "/lab-sites").set(ownerAuth).send({name:"QC Requalification Site",code:"QC-REQUAL"});
+    expect(site.status).toBe(201);
+    const method = await request(app).post(root + "/test-methods").set(ownerAuth).send({
+      methodCode:"QC-PH-CONTROL",name:"QC pH control",analyte:"pH",sampleTypes:["Water"],resultType:"numeric",
+      unit:"pH",referenceRange:{min:6,max:9},procedureSummary:"Measure a traceable pH control material with a calibrated electrode."
+    });
+    expect(method.status).toBe(201);
+    const methodId = method.body.method._id as string;
+    const published = await request(app).post(root + `/test-methods/${methodId}/publish`).set(secondOwnerAuth).send({});
+    expect(published.status).toBe(201);
+    const equipment = await request(app).post(root + "/equipment").set(ownerAuth).send({
+      siteId:site.body.site._id,assetCode:"QC-BAL-001",name:"QC analytical balance",category:"Balance",
+      manufacturer:"Example Instruments",modelNumber:"QC-100",serialNumber:"QC-SN-001",criticality:"high",
+      nextCalibrationDueAt:new Date(Date.now()+86400000*30).toISOString()
+    });
+    expect(equipment.status).toBe(201);
+    const equipmentId = equipment.body.equipment._id as string;
+    const controlLot = await request(app).post(root + "/qc-control-lots").set(ownerAuth).send({
+      siteId:site.body.site._id,methodVersionId:methodId,controlName:"pH normal control",lotNumber:"QC-PH-LOT-001",
+      unit:"pH",targetMean:7.2,standardDeviation:0.1,expiresAt:new Date(Date.now()+86400000*60).toISOString()
+    });
+    expect(controlLot.status).toBe(201);
+    const failedRun = await request(app).post(root + "/qc-runs").set(ownerAuth).send({
+      siteId:site.body.site._id,equipmentId,methodVersionId:methodId,controlLotId:controlLot.body.controlLot._id,observedValue:7.8
+    });
+    expect(failedRun.status).toBe(201);
+    expect(failedRun.body.qcRun.decision).toBe("out_of_control");
+    expect(failedRun.body.equipmentStatus).toBe("out_of_service");
+    expect(failedRun.body.qualityHold).toBe(true);
+    const selfReview = await request(app).post(root + `/qc-runs/${failedRun.body.qcRun._id}/review`).set(ownerAuth).send({decision:"accepted",notes:"Self-review should be rejected."});
+    expect(selfReview.status).toBe(409);
+    const acceptedFailure = await request(app).post(root + `/qc-runs/${failedRun.body.qcRun._id}/review`).set(secondOwnerAuth).send({decision:"accepted",notes:"Reviewed out-of-control result; hold remains in place."});
+    expect(acceptedFailure.status).toBe(201);
+    expect(acceptedFailure.body.equipmentStatus).toBe("out_of_service");
+    const blockedOrder = await request(app).post(root + "/samples").set(ownerAuth).send({
+      siteId:site.body.site._id,accessionNumber:"QC-BLOCKED-001",name:"QC test sample",sampleType:"Water",condition:"acceptable"
+    });
+    const blockedTestOrder = await request(app).post(root + "/test-orders").set(ownerAuth).send({
+      siteId:site.body.site._id,sampleId:blockedOrder.body.sample._id,methodVersionId:methodId,orderNumber:"QC-BLOCKED-ORDER",
+      equipmentId
+    });
+    expect(blockedTestOrder.status).toBe(409);
+    expect(blockedTestOrder.body.error.code).toBe("EQUIPMENT_NOT_AVAILABLE");
+    const calibration = await request(app).post(root + `/equipment/${equipmentId}/events`).set(ownerAuth).send({
+      eventType:"calibration",outcome:"passed",performedAt:new Date().toISOString(),nextDueAt:new Date(Date.now()+86400000*30).toISOString(),
+      notes:"Calibration completed after QC investigation."
+    });
+    expect(calibration.status).toBe(201);
+    expect(calibration.body.equipment.status).toBe("out_of_service");
+    expect(calibration.body.equipment.qualityHold).toBe(true);
+    const goodRun = await request(app).post(root + "/qc-runs").set(ownerAuth).send({
+      siteId:site.body.site._id,equipmentId,methodVersionId:methodId,controlLotId:controlLot.body.controlLot._id,observedValue:7.2
+    });
+    expect(goodRun.status).toBe(201);
+    expect(goodRun.body.qcRun.decision).toBe("in_control");
+    const reviewedGoodRun = await request(app).post(root + `/qc-runs/${goodRun.body.qcRun._id}/review`).set(secondOwnerAuth).send({
+      decision:"accepted",notes:"Independent review confirms subsequent QC result is in control."
+    });
+    expect(reviewedGoodRun.status).toBe(201);
+    expect(reviewedGoodRun.body.equipmentReleased).toBe(true);
+    expect(reviewedGoodRun.body.equipmentStatus).toBe("active");
+    expect(reviewedGoodRun.body.qualityHold).toBe(false);
+    const afterRelease = await request(app).post(root + "/test-orders").set(ownerAuth).send({
+      siteId:site.body.site._id,sampleId:blockedOrder.body.sample._id,methodVersionId:methodId,orderNumber:"QC-RELEASED-ORDER",equipmentId
+    });
+    expect(afterRelease.status).toBe(201);
+    expect(String(afterRelease.body.order.equipment)).toBe(equipmentId);
+    const events = await request(app).get(root + "/quality/events").set(ownerAuth);
+    expect(events.status).toBe(200);
+    expect(events.body.events.map((e:{eventType:string})=>e.eventType)).toEqual(expect.arrayContaining(["qc.run_recorded","qc.run_reviewed"]));
   });
 
 });
