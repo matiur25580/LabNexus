@@ -1,7 +1,7 @@
 import {Router,type Request} from "express";import mongoose from "mongoose";import {z} from "zod";
 import {authenticate,requireOrganizationMembership,requirePermission} from "../middleware/auth.js";import {asyncHandler,HttpError} from "../lib/http.js";
 import {LabSiteModel} from "../models/LabSite.js";import {LabMaterialModel,LAB_MATERIAL_CATEGORIES} from "../models/LabMaterial.js";import {LabMaterialLotModel} from "../models/LabMaterialLot.js";import {LabStockMovementModel,LAB_STOCK_MOVEMENT_TYPES} from "../models/LabStockMovement.js";
-export function isLotMovementAllowed(status:string,expiresAt:Date|undefined,type:string,now=new Date()){return type==="discarded"||!(status==="quarantined"||status==="expired"||Boolean(expiresAt&&expiresAt<=now));}
+export function isLotMovementAllowed(status:string,expiresAt:Date|null|undefined,type:string,now=new Date()){return type==="discarded"||!(status==="quarantined"||status==="expired"||Boolean(expiresAt&&expiresAt<=now));}
 export const inventoryRouter=Router();inventoryRouter.use(authenticate);const org=(req:Request)=>req.membership!.organization;const validId=(v:unknown):v is string=>typeof v==="string"&&mongoose.isValidObjectId(v);
 function assertOrg(req:Request){if(String(org(req))!==req.params.organizationId)throw new HttpError(404,"ORGANIZATION_NOT_FOUND","The requested organization was not found.");}
 const materialInput=z.object({code:z.string().trim().toUpperCase().min(2).max(40).regex(/^[A-Z0-9_-]+$/),name:z.string().trim().min(2).max(160),category:z.enum(LAB_MATERIAL_CATEGORIES),unit:z.string().trim().min(1).max(24),reorderLevel:z.number().finite().min(0).default(0)});
