@@ -20,6 +20,10 @@ import { QCControlLotModel } from "../src/models/QCControlLot.js";
 import { QCRunModel } from "../src/models/QCRun.js";
 import { QCReviewModel } from "../src/models/QCReview.js";
 import { LabQualityEventModel } from "../src/models/LabQualityEvent.js";
+import { SpecimenCustodyRecordModel } from "../src/models/SpecimenCustodyRecord.js";
+import { SpecimenCustodyHandoffModel } from "../src/models/SpecimenCustodyHandoff.js";
+import { SpecimenCustodyExceptionModel } from "../src/models/SpecimenCustodyException.js";
+import { SpecimenCustodyExceptionDecisionModel } from "../src/models/SpecimenCustodyExceptionDecision.js";
 
 const origin = "http://localhost:5173";
 let firstUserToken = "";
@@ -33,7 +37,7 @@ describe("identity and laboratory tenant access", () => {
   beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/labnexus_test");
     await mongoose.connection.dropDatabase();
-    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init(), LabEquipmentModel.init(), EquipmentEventModel.init(), QCControlLotModel.init(), QCRunModel.init(), QCReviewModel.init(), LabQualityEventModel.init()]);
+    await Promise.all([UserModel.init(), OrganizationModel.init(), MembershipModel.init(), RefreshSessionModel.init(), LabSiteModel.init(), SampleModel.init(), TestMethodVersionModel.init(), TestMethodReleaseModel.init(), TestOrderModel.init(), TestResultModel.init(), TestResultReviewModel.init(), TestWorkflowEventModel.init(), LabEquipmentModel.init(), EquipmentEventModel.init(), QCControlLotModel.init(), QCRunModel.init(), QCReviewModel.init(), LabQualityEventModel.init(), SpecimenCustodyRecordModel.init(), SpecimenCustodyHandoffModel.init(), SpecimenCustodyExceptionModel.init(), SpecimenCustodyExceptionDecisionModel.init()]);
   });
   afterAll(async () => { await mongoose.disconnect(); });
 
@@ -307,4 +311,86 @@ describe("identity and laboratory tenant access", () => {
     expect(events.body.events.map((e:{eventType:string})=>e.eventType)).toEqual(expect.arrayContaining(["qc.run_recorded","qc.run_reviewed"]));
   });
 
+
+  it("enforces specimen custody handoff, exception review, tenant isolation and critical processing gates", async () => {
+    const root = `/api/v1/organizations/${firstOrganizationId}`;
+    const ownerAuth = { Authorization: `Bearer ${firstUserToken}` };
+    const secondOwnerAuth = { Authorization: `Bearer ${secondUserToken}` };
+    const technicianAuth = { Authorization: `Bearer ${thirdUserToken}` };
+    const site = await request(app).post(root + "/lab-sites").set(ownerAuth).send({name:"M13 Custody Site",code:"M13-CUSTODY"});
+    expect(site.status).toBe(201);
+    const recipient = await UserModel.findOne({email:"casey@example.test"}).select("_id");
+    expect(recipient).toBeTruthy();
+    const sample = await request(app).post(root + "/samples").set(ownerAuth).send({
+      siteId:site.body.site._id,accessionNumber:"M13-CUSTODY-001",name:"Custody verification specimen",sampleType:"Water"
+    });
+    expect(sample.status).toBe(201);
+    const sampleId = sample.body.sample._id as string;
+    const collectionPayload = {idempotencyKey:"m13-collection-001",occurredAt:new Date().toISOString(),location:"Collection station",sealCondition:"intact",containerCondition:"intact"};
+    const collection = await request(app).post(root + `/samples/${sampleId}/specimen-custody/collection`).set(ownerAuth).send(collectionPayload);
+    expect(collection.status).toBe(201);
+    const duplicateCollection = await request(app).post(root + `/samples/${sampleId}/specimen-custody/collection`).set(ownerAuth).send(collectionPayload);
+    expect(duplicateCollection.status).toBe(409);
+    const handoff = await request(app).post(root + `/samples/${sampleId}/specimen-custody/handoffs`).set(ownerAuth).send({
+      idempotencyKey:"m13-handoff-001",handoffRef:"M13-HANDOFF-001",collectionRecordId:collection.body.record._id,
+      recipientId:String(recipient!._id),occurredAt:new Date().toISOString(),location:"Cold room",
+      sealCondition:"intact",containerCondition:"intact"
+    });
+    expect(handoff.status).toBe(201);
+    const unauthorizedAccept = await request(app).post(root + `/specimen-custody/handoffs/${handoff.body.handoff._id}/accept`).set(secondOwnerAuth).send({});
+    expect(unauthorizedAccept.status).toBe(403);
+    const concurrentAccept = await Promise.all([
+      request(app).post(root + `/specimen-custody/handoffs/${handoff.body.handoff._id}/accept`).set(technicianAuth).send({}),
+      request(app).post(root + `/specimen-custody/handoffs/${handoff.body.handoff._id}/accept`).set(technicianAuth).send({})
+    ]);
+    expect(concurrentAccept.map(x=>x.status).sort()).toEqual([201,409]);
+    const timeline = await request(app).get(root + `/samples/${sampleId}/specimen-custody/timeline`).set(ownerAuth);
+    expect(timeline.status).toBe(200);
+    expect(timeline.body.records.map((x:{recordType:string})=>x.recordType)).toEqual(["collection_recorded","handoff_proposed","handoff_accepted"]);
+    const evaluated = await request(app).post(root + `/samples/${sampleId}/specimen-custody/evaluate`).set(secondOwnerAuth).send({});
+    expect(evaluated.status).toBe(200);
+    expect(evaluated.body.detected).toBe(0);
+    const technicianEvaluate = await request(app).post(root + `/samples/${sampleId}/specimen-custody/evaluate`).set(technicianAuth).send({});
+    expect(technicianEvaluate.status).toBe(403);
+
+    const incompleteSample = await request(app).post(root + "/samples").set(ownerAuth).send({
+      siteId:site.body.site._id,accessionNumber:"M13-CUSTODY-002",name:"Missing collection specimen",sampleType:"Water"
+    });
+    expect(incompleteSample.status).toBe(201);
+    const incompleteId = incompleteSample.body.sample._id as string;
+    const missingCollection = await request(app).post(root + `/samples/${incompleteId}/specimen-custody/evaluate`).set(ownerAuth).send({});
+    expect(missingCollection.status).toBe(200);
+    expect(missingCollection.body.findings[0].exceptionType).toBe("missing_collection");
+    const exception = await SpecimenCustodyExceptionModel.findOne({sample:incompleteId,organization:firstOrganizationId});
+    expect(exception).toBeTruthy();
+    const method = await request(app).post(root + "/test-methods").set(ownerAuth).send({
+      methodCode:"M13-CUSTODY-METHOD",name:"Custody gate method",analyte:"Conductivity",sampleTypes:["Water"],
+      resultType:"numeric",unit:"uS/cm",procedureSummary:"Measure conductivity using a calibrated bench meter and approved method."
+    });
+    expect(method.status).toBe(201);
+    const published = await request(app).post(root + `/test-methods/${method.body.method._id}/publish`).set(secondOwnerAuth).send({});
+    expect(published.status).toBe(201);
+    const blocked = await request(app).post(root + "/test-orders").set(ownerAuth).send({
+      siteId:site.body.site._id,sampleId:incompleteId,methodVersionId:method.body.method._id,orderNumber:"M13-CUSTODY-BLOCKED"
+    });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe("CRITICAL_CUSTODY_EXCEPTION_OPEN");
+    const selfReview = await request(app).post(root + `/specimen-custody/exceptions/${exception!._id}/review`).set(ownerAuth).send({
+      decision:"accepted",rationale:"The evaluator cannot independently review this exception."
+    });
+    expect(selfReview.status).toBe(409);
+    const reviewed = await request(app).post(root + `/specimen-custody/exceptions/${exception!._id}/review`).set(secondOwnerAuth).send({
+      decision:"accepted",rationale:"Reviewed the specimen collection source and accepted the documented exception resolution."
+    });
+    expect(reviewed.status).toBe(201);
+    const allowed = await request(app).post(root + "/test-orders").set(ownerAuth).send({
+      siteId:site.body.site._id,sampleId:incompleteId,methodVersionId:method.body.method._id,orderNumber:"M13-CUSTODY-ALLOWED"
+    });
+    expect(allowed.status).toBe(201);
+
+    const otherOrg = await request(app).post("/api/v1/organizations").set(secondOwnerAuth).send({name:"Separate Custody Tenant",slug:"separate-custody-tenant"});
+    expect(otherOrg.status).toBe(201);
+    const crossTenant = await request(app).get(`/api/v1/organizations/${otherOrg.body.organization.id}/samples/${sampleId}/specimen-custody/timeline`).set(secondOwnerAuth);
+    expect(crossTenant.status).toBe(404);
+  });
 });
