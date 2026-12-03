@@ -23,6 +23,7 @@ const schema=new Schema({
 schema.index({organization:1,sample:1,sequence:1},{unique:true});
 schema.index({organization:1,sample:1,idempotencyKey:1},{unique:true});
 schema.index({organization:1,sample:1,occurredAt:1});
+schema.index({organization:1,sample:1,recordType:1},{unique:true,partialFilterExpression:{recordType:"collection_recorded"}});
 schema.pre("save",function(){if(!this.isNew)throw new Error("Specimen custody records are append-only");});
 for(const op of ["findOneAndUpdate","updateOne","updateMany","deleteOne","deleteMany","findOneAndDelete","replaceOne"] as const)schema.pre(op,function(){throw new Error("Specimen custody records are append-only");});
 export type SpecimenCustodyRecord=InferSchemaType<typeof schema>;
