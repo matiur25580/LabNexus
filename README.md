@@ -204,5 +204,17 @@ The following 12 vertically arranged screens are **illustrative mockups** with f
 11. **Reorder intelligence** — Reorder thresholds and low-stock visibility.
 12. **Audit and traceability** — Sample custody, quality events and tenant access history.
 
+## Milestone 13 — Specimen chain-of-custody exception review
+
+- Append-only specimen custody records linked to each specimen and its recorded collection event.
+- Proposed handoffs require an active same-organization recipient and capture sender, recipient, occurrence time, location, seal/container condition, optional temperature and opaque evidence references.
+- Only the intended recipient can accept a pending handoff; conditional version checks prevent duplicate/concurrent acceptance.
+- Deterministic exception evaluation flags missing collection records or sequence numbers, incomplete/unaccepted handoffs, duplicate references, out-of-order events, implausible temperatures and compromised seals/containers.
+- Quality reviewers record reasoned accepted, rejected or investigation-required decisions in append-only decision history.
+- Critical open custody exceptions block new test-order processing and result approval.
+- See [M13 implementation notes](docs/milestone-13-specimen-chain-of-custody-review-implementation.md).
+
+This is an internal traceability and review workflow. It does not interpret clinical results, determine specimen validity, track external couriers, upload evidence files, or claim laboratory accreditation/GxP/regulatory certification.
+
 ## Roadmap and production readiness
 The milestone sections above describe the implemented scope. Future candidates include instrument/LIS adapters, validated electronic signatures, secure evidence storage, controlled result export, monitoring/alerting, disaster-recovery drills and independent laboratory quality validation. These are not claimed as complete.
