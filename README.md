@@ -197,23 +197,82 @@ React/TypeScript/Vite, Express/TypeScript, MongoDB/Mongoose and Zod in a tenant-
 ## Laboratory quality and data boundaries
 QC flags are limited decision-support signals, not a complete validated Westgard program. Do not treat results as clinical diagnosis, GxP validation, accreditation or regulatory release. Protect sensitive records, enforce role separation, retain provenance, and complete qualified laboratory validation and independent security review before real-world use. Inventory is operator-maintained unless integrated and reconciled against a verified source.
 
-## Illustrative dashboard gallery
-The following 12 vertically arranged screens are **illustrative mockups** with fictional samples, tests and inventory. They are not production captures or connected instrument data.
+## Dashboard showcase — 12 illustrative screens
 
-![LabNexus twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+These panels are **illustrative interface concepts** with fictional records and synthetic metrics. They are not live production screenshots, verified measurements or evidence that every depicted interaction is deployed. Each screen is presented full-width in a single-column sequence.
 
-1. **Laboratory operations overview** — Sample queues, equipment readiness and pending quality actions.
-2. **Sample accessioning** — Sample identity, site, custody and accession status.
-3. **Test order and method control** — Versioned methods, test orders and authorized equipment.
-4. **Result review workspace** — Result capture, validation and independent review.
-5. **Equipment calibration register** — Equipment state, calibration due dates and service history.
-6. **Quality control dashboard** — Control lots, statistical runs and warning/out-of-control flags.
-7. **Independent QC review** — Independent reviewer decisions and documented rationale.
-8. **Quality hold management** — Equipment hold state and requalification requirements.
-9. **Laboratory materials catalog** — Reagents, consumables, suppliers and site-specific catalog.
-10. **Lot inventory and expiry** — Append-only movements, lot balances and expiry watch.
-11. **Reorder intelligence** — Reorder thresholds and low-stock visibility.
-12. **M12 requisition approval oversight** — Submitted requisitions, urgent approvals and aging requests.
+### 01 · Laboratory operations overview
+
+![LabNexus illustrative dashboard 01: Laboratory operations overview](docs/assets/dashboard/01-laboratory-operations-overview.svg)
+
+Sample queues, equipment readiness and quality actions.
+
+### 02 · Sample accessioning
+
+![LabNexus illustrative dashboard 02: Sample accessioning](docs/assets/dashboard/02-sample-accessioning.svg)
+
+Sample identity, site, custody and accession status.
+
+### 03 · Test order and method control
+
+![LabNexus illustrative dashboard 03: Test order and method control](docs/assets/dashboard/03-test-order-and-method-control.svg)
+
+Controlled method versions, test orders and authorized equipment.
+
+### 04 · Result review workspace
+
+![LabNexus illustrative dashboard 04: Result review workspace](docs/assets/dashboard/04-result-review-workspace.svg)
+
+Result capture, validation and independent reviewer decisions.
+
+### 05 · Equipment calibration register
+
+![LabNexus illustrative dashboard 05: Equipment calibration register](docs/assets/dashboard/05-equipment-calibration-register.svg)
+
+Equipment status, calibration due dates and service history.
+
+### 06 · Quality control dashboard
+
+![LabNexus illustrative dashboard 06: Quality control dashboard](docs/assets/dashboard/06-quality-control-dashboard.svg)
+
+Control lots, statistical runs and warning/out-of-control flags.
+
+### 07 · Independent QC review
+
+![LabNexus illustrative dashboard 07: Independent QC review](docs/assets/dashboard/07-independent-qc-review.svg)
+
+Independent reviewer decisions and documented rationale.
+
+### 08 · Quality hold management
+
+![LabNexus illustrative dashboard 08: Quality hold management](docs/assets/dashboard/08-quality-hold-management.svg)
+
+Equipment hold state, requalification and release conditions.
+
+### 09 · Laboratory materials catalog
+
+![LabNexus illustrative dashboard 09: Laboratory materials catalog](docs/assets/dashboard/09-laboratory-materials-catalog.svg)
+
+Reagents, consumables, suppliers and site-scoped catalogue.
+
+### 10 · Lot inventory and expiry
+
+![LabNexus illustrative dashboard 10: Lot inventory and expiry](docs/assets/dashboard/10-lot-inventory-and-expiry.svg)
+
+Append-only stock movements, lot balances and expiry watch.
+
+### 11 · Reorder intelligence
+
+![LabNexus illustrative dashboard 11: Reorder intelligence](docs/assets/dashboard/11-reorder-intelligence.svg)
+
+Reorder thresholds, low-stock signals and requisition status.
+
+### 12 · M12 requisition approval oversight
+
+![LabNexus illustrative dashboard 12: M12 requisition approval oversight](docs/assets/dashboard/12-requisition-approval-oversight.svg)
+
+Submitted requisitions, urgent approvals and aging requests.
+
 
 ## Roadmap and production readiness
 The milestone sections above describe the implemented scope. Future candidates include instrument/LIS adapters, validated electronic signatures, secure evidence storage, controlled result export, monitoring/alerting, disaster-recovery drills and independent laboratory quality validation. These are not claimed as complete.
