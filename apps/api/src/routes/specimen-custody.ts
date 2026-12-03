@@ -81,7 +81,8 @@ specimenCustodyRouter.post("/:organizationId/samples/:sampleId/specimen-custody/
  assertOrg(req);const sample=await sampleFor(req);
  const [records,pending]=await Promise.all([SpecimenCustodyRecordModel.find({organization:org(req),sample:sample._id}).sort({sequence:1}).lean(),SpecimenCustodyHandoffModel.find({organization:org(req),sample:sample._id,status:"pending"}).select("_id handoffRef").lean()]);
  const pendingRecords=pending.length?await SpecimenCustodyRecordModel.find({organization:org(req),sample:sample._id,recordType:"handoff_proposed",handoff:{$in:pending.map(h=>h._id)}}).select("_id handoffRef handoff").lean():[];
- const recordByHandoff=new Map(pendingRecords.map(r=>[String(r.handoff),r]));
+ const recordByHandoff=new Map<string,typeof pendingRecords[number]>();
+ for(const record of pendingRecords)recordByHandoff.set(String(record.handoff),record);
  const findings=detectCustodyExceptions(records.map(r=>({...r,_id:String(r._id),occurredAt:r.occurredAt})),pending.map(h=>({_id:String(recordByHandoff.get(String(h._id))?._id??""),handoffRef:h.handoffRef})));
  const created=[];
  for(const finding of findings){
