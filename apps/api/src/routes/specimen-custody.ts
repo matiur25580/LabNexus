@@ -19,8 +19,9 @@ const validId=(v:unknown):v is string=>typeof v==="string"&&mongoose.isValidObje
 function assertOrg(req:Request){if(String(org(req))!==req.params.organizationId)throw new HttpError(404,"ORGANIZATION_NOT_FOUND","The requested organization was not found.");}
 async function sampleFor(req:Request){if(!validId(req.params.sampleId))throw new HttpError(404,"SAMPLE_NOT_FOUND","The specimen was not found.");const sample=await SampleModel.findOne({_id:req.params.sampleId,organization:org(req)});if(!sample)throw new HttpError(404,"SAMPLE_NOT_FOUND","The specimen was not found.");return sample;}
 async function appendRecord(req:Request,sample:mongoose.Types.ObjectId,input:{recordType:"collection_recorded"|"handoff_proposed"|"handoff_accepted"|"condition_observed"|"location_observed";idempotencyKey:string;handoffRef?:string;handoff?:mongoose.Types.ObjectId;collectionRecord?:mongoose.Types.ObjectId;sender?:mongoose.Types.ObjectId;recipient?:mongoose.Types.ObjectId;location?:string;sealCondition?:"intact"|"broken"|"missing"|"unknown";containerCondition?:"intact"|"damaged"|"leaking"|"unknown";temperatureC?:number;evidenceRefs?:string[];occurredAt:Date}){
- const latest=await SpecimenCustodyRecordModel.findOne({organization:org(req),sample}).sort({sequence:-1}).select("sequence");
- try{return await SpecimenCustodyRecordModel.create({organization:org(req),sample,sequence:(latest?.sequence??0)+1,...input,actor:req.authUser!._id});}
+ const updatedSample=await SampleModel.findOneAndUpdate({_id:sample,organization:org(req)},{$inc:{specimenCustodySequence:1}},{new:true}).select("specimenCustodySequence");
+ if(!updatedSample)throw new HttpError(404,"SAMPLE_NOT_FOUND","The specimen was not found.");
+ try{return await SpecimenCustodyRecordModel.create({organization:org(req),sample,sequence:updatedSample.specimenCustodySequence,...input,actor:req.authUser!._id});}
  catch(error){if(typeof error==="object"&&error!==null&&"code"in error&&error.code===11000)throw new HttpError(409,"CUSTODY_SEQUENCE_OR_REFERENCE_CONFLICT","A duplicate custody reference or concurrent sequence update was detected. Reload the timeline and retry.");throw error;}
 }
 const evidence=z.array(z.string().trim().min(8).max(240).regex(/^storage:\/\/[A-Za-z0-9/_-]+$/)).max(10).default([]);
