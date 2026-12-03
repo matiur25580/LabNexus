@@ -170,6 +170,17 @@ See `docs/milestone-11-stock-replenishment-governance.md`.
 
 ---
 
+## Milestone 12 — Requisition approval portfolio oversight
+
+**Implemented on `main`** and documented in [`docs/milestone-12-portfolio-oversight.md`](docs/milestone-12-portfolio-oversight.md).
+
+- **Portfolio endpoint:** `GET /api/v1/organizations/:organizationId/inventory-requisitions/oversight`
+- **Oversight:** Reports submitted, approved and rejected requisitions, submitted requests older than seven days and urgent pending requests. Access requires active organization membership and inventory-read permission.
+- **Workspace:** The inventory workspace surfaces approval backlog and aging or urgent request indicators beside lot and stock information.
+- **Governance boundary:** Approval metrics do not update stock, reserve materials, create purchase orders, receive lots or initiate payments.
+
+The overview is derived from persisted tenant- or matter-scoped workflow records; it is an operational visibility feature, not an autonomous decision engine.
+
 ## Product brief and intended users
 LabNexus supports clinical, academic, industrial and research laboratories, laboratory managers, accessioning teams, analysts, quality officers, equipment coordinators and inventory controllers. It emphasizes traceability from sample custody and controlled methods through results, equipment quality and materials.
 
@@ -202,7 +213,7 @@ The following 12 vertically arranged screens are **illustrative mockups** with f
 9. **Laboratory materials catalog** — Reagents, consumables, suppliers and site-specific catalog.
 10. **Lot inventory and expiry** — Append-only movements, lot balances and expiry watch.
 11. **Reorder intelligence** — Reorder thresholds and low-stock visibility.
-12. **Audit and traceability** — Sample custody, quality events and tenant access history.
+12. **M12 requisition approval oversight** — Submitted requisitions, urgent approvals and aging requests.
 
 ## Roadmap and production readiness
 The milestone sections above describe the implemented scope. Future candidates include instrument/LIS adapters, validated electronic signatures, secure evidence storage, controlled result export, monitoring/alerting, disaster-recovery drills and independent laboratory quality validation. These are not claimed as complete.
