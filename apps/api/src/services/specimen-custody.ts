@@ -3,7 +3,7 @@ export type CustodyObservation={
  sender?:string;recipient?:string;collectionRecord?:string;temperatureC?:number;
  sealCondition?:string;containerCondition?:string;_id?:string;
 };
-export type CustodyExceptionFinding={exceptionType:"missing_collection"|"incomplete_handoff"|"unaccepted_handoff"|"out_of_order_event"|"duplicate_event"|"implausible_temperature"|"seal_or_container_compromise";severity:"critical"|"warning";sourceKey:string;summary:string;sourceRecordIds:string[]};
+export type CustodyExceptionFinding={exceptionType:"missing_collection"|"missing_sequence"|"incomplete_handoff"|"unaccepted_handoff"|"out_of_order_event"|"duplicate_event"|"implausible_temperature"|"seal_or_container_compromise";severity:"critical"|"warning";sourceKey:string;summary:string;sourceRecordIds:string[]};
 export function detectCustodyExceptions(records:CustodyObservation[],pendingHandoffs:{handoffRef:string;_id?:string}[]=[]):CustodyExceptionFinding[]{
  const findings:CustodyExceptionFinding[]=[];
  const ordered=[...records].sort((a,b)=>a.sequence-b.sequence);
@@ -12,6 +12,7 @@ export function detectCustodyExceptions(records:CustodyObservation[],pendingHand
  const seen=new Map<string,CustodyObservation>();
  let prior:CustodyObservation|undefined;
  for(const record of ordered){
+  if(prior&&record.sequence>prior.sequence+1)findings.push({exceptionType:"missing_sequence",severity:"critical",sourceKey:`sequence-gap:${prior.sequence}-${record.sequence}`,summary:"One or more custody sequence numbers are missing from the append-only timeline.",sourceRecordIds:[prior._id,record._id].filter((v):v is string=>Boolean(v))});
   if(prior&&new Date(record.occurredAt).getTime()<new Date(prior.occurredAt).getTime()){
    findings.push({exceptionType:"out_of_order_event",severity:"critical",sourceKey:`sequence:${record.sequence}`,summary:"A later custody sequence has an earlier recorded occurrence time.",sourceRecordIds:[prior._id,record._id].filter((v):v is string=>Boolean(v))});
   }
