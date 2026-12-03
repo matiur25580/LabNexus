@@ -37,12 +37,12 @@ specimenCustodyRouter.post("/:organizationId/samples/:sampleId/specimen-custody/
 }));
 specimenCustodyRouter.post("/:organizationId/samples/:sampleId/specimen-custody/handoffs",requireOrganizationMembership,requirePermission("samples:custody"),asyncHandler(async(req,res)=>{
  assertOrg(req);const sample=await sampleFor(req);const input=handoffInput.parse(req.body);
- const [collection,member,user]=await Promise.all([SpecimenCustodyRecordModel.findOne({_id:input.collectionRecordId,organization:org(req),sample:sample._id,recordType:"collection_recorded"}).select("_id"),MembershipModel.findOne({organization:org(req),user:input.recipientId,status:"active"}).select("_id"),UserModel.findOne({_id:input.recipientId,status:"active"}).select("_id")]);
+ const [collection,member,user]=await Promise.all([SpecimenCustodyRecordModel.findOne({_id:input.collectionRecordId,organization:org(req),sample:sample._id,recordType:"collection_recorded"}).select("_id actor"),MembershipModel.findOne({organization:org(req),user:input.recipientId,status:"active"}).select("_id"),UserModel.findOne({_id:input.recipientId,status:"active"}).select("_id")]);
  if(!collection)throw new HttpError(404,"COLLECTION_RECORD_NOT_FOUND","The linked collection record was not found.");
  if(!member||!user)throw new HttpError(404,"RECIPIENT_NOT_FOUND","The handoff recipient must be an active member of this organization.");
  if(String(input.recipientId)===String(req.authUser!._id))throw new HttpError(400,"INVALID_RECIPIENT","The sender and recipient must be different members.");
  const latestAccepted=await SpecimenCustodyRecordModel.findOne({organization:org(req),sample:sample._id,recordType:"handoff_accepted"}).sort({sequence:-1}).select("recipient");
- const currentCustodian=latestAccepted?.recipient??sample.receivedBy;
+ const currentCustodian=latestAccepted?.recipient??sample.receivedBy??collection.actor;
  if(currentCustodian&&String(currentCustodian)!==String(req.authUser!._id))throw new HttpError(403,"CURRENT_CUSTODIAN_REQUIRED","Only the current recorded custodian may propose the next handoff.");
  if(await SpecimenCustodyHandoffModel.exists({organization:org(req),handoffRef:input.handoffRef.toUpperCase()}))throw new HttpError(409,"HANDOFF_REFERENCE_EXISTS","The handoff reference already exists in this organization.");
  const handoff=await SpecimenCustodyHandoffModel.create({organization:org(req),sample:sample._id,collectionRecord:collection._id,handoffRef:input.handoffRef.toUpperCase(),sender:req.authUser!._id,recipient:input.recipientId,location:input.location,sealCondition:input.sealCondition,containerCondition:input.containerCondition,temperatureC:input.temperatureC,evidenceRefs:input.evidenceRefs,status:"pending",version:1,proposedAt:input.occurredAt});
