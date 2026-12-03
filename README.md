@@ -167,3 +167,42 @@ See [Milestone 10 documentation](docs/milestone-10-inventory-ledger-expiry-and-r
 - Approval is an internal authorization only: it does not create purchase orders, reserve stock, record receipts or initiate payments.
 
 See `docs/milestone-11-stock-replenishment-governance.md`.
+
+---
+
+## Product brief and intended users
+LabNexus supports clinical, academic, industrial and research laboratories, laboratory managers, accessioning teams, analysts, quality officers, equipment coordinators and inventory controllers. It emphasizes traceability from sample custody and controlled methods through results, equipment quality and materials.
+
+## Enterprise capability map
+- Site-scoped sample accessioning and custody records.
+- Versioned methods, test orders, result submission and independent review.
+- Equipment registry, calibration lifecycle and quality holds.
+- QC control materials, runs and separation-of-duties review.
+- Materials catalogue, lot receiving, immutable inventory ledger and expiry/reorder visibility.
+
+## Architecture and quality
+React/TypeScript/Vite, Express/TypeScript, MongoDB/Mongoose and Zod in a tenant-aware workspace. Use site-scoped authorization and append-only records for sample, QC and inventory events. Run `npm run typecheck`, `npm test` and `npm run build`; inspect CI before release.
+
+## Laboratory quality and data boundaries
+QC flags are limited decision-support signals, not a complete validated Westgard program. Do not treat results as clinical diagnosis, GxP validation, accreditation or regulatory release. Protect sensitive records, enforce role separation, retain provenance, and complete qualified laboratory validation and independent security review before real-world use. Inventory is operator-maintained unless integrated and reconciled against a verified source.
+
+## Illustrative dashboard gallery
+The following 12 vertically arranged screens are **illustrative mockups** with fictional samples, tests and inventory. They are not production captures or connected instrument data.
+
+![LabNexus twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Laboratory operations overview** — Sample queues, equipment readiness and pending quality actions.
+2. **Sample accessioning** — Sample identity, site, custody and accession status.
+3. **Test order and method control** — Versioned methods, test orders and authorized equipment.
+4. **Result review workspace** — Result capture, validation and independent review.
+5. **Equipment calibration register** — Equipment state, calibration due dates and service history.
+6. **Quality control dashboard** — Control lots, statistical runs and warning/out-of-control flags.
+7. **Independent QC review** — Independent reviewer decisions and documented rationale.
+8. **Quality hold management** — Equipment hold state and requalification requirements.
+9. **Laboratory materials catalog** — Reagents, consumables, suppliers and site-specific catalog.
+10. **Lot inventory and expiry** — Append-only movements, lot balances and expiry watch.
+11. **Reorder intelligence** — Reorder thresholds and low-stock visibility.
+12. **Audit and traceability** — Sample custody, quality events and tenant access history.
+
+## Roadmap and production readiness
+The milestone sections above describe the implemented scope. Future candidates include instrument/LIS adapters, validated electronic signatures, secure evidence storage, controlled result export, monitoring/alerting, disaster-recovery drills and independent laboratory quality validation. These are not claimed as complete.
