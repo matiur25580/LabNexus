@@ -333,7 +333,7 @@ describe("identity and laboratory tenant access", () => {
     expect(duplicateCollection.status).toBe(409);
     const handoff = await request(app).post(root + `/samples/${sampleId}/specimen-custody/handoffs`).set(ownerAuth).send({
       idempotencyKey:"m13-handoff-001",handoffRef:"M13-HANDOFF-001",collectionRecordId:collection.body.record._id,
-      recipientId:String(recipient!._id),occurredAt:new Date(Date.now()+1000).toISOString(),location:"Cold room",
+      recipientId:String(recipient!._id),occurredAt:new Date().toISOString(),location:"Cold room",
       sealCondition:"intact",containerCondition:"intact"
     });
     expect(handoff.status).toBe(201);
