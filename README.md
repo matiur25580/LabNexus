@@ -209,7 +209,7 @@ The following 12 vertically arranged screens are **illustrative mockups** with f
 - Append-only specimen custody records linked to each specimen and its recorded collection event.
 - Proposed handoffs require an active same-organization recipient and capture sender, recipient, occurrence time, location, seal/container condition, optional temperature and opaque evidence references.
 - Only the intended recipient can accept a pending handoff; conditional version checks prevent duplicate/concurrent acceptance.
-- Deterministic exception evaluation flags missing collection records, incomplete/unaccepted handoffs, duplicate references, out-of-order events, implausible temperatures and compromised seals/containers.
+- Deterministic exception evaluation flags missing collection records or sequence numbers, incomplete/unaccepted handoffs, duplicate references, out-of-order events, implausible temperatures and compromised seals/containers.
 - Quality reviewers record reasoned accepted, rejected or investigation-required decisions in append-only decision history.
 - Critical open custody exceptions block new test-order processing and result approval.
 - See [M13 implementation notes](docs/milestone-13-specimen-chain-of-custody-review-implementation.md).
