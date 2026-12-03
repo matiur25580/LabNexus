@@ -1,5 +1,5 @@
 import {model,Schema,type InferSchemaType} from "mongoose";
-export const SPECIMEN_CUSTODY_EXCEPTION_TYPES=["missing_collection","incomplete_handoff","unaccepted_handoff","out_of_order_event","duplicate_event","implausible_temperature","seal_or_container_compromise"] as const;
+export const SPECIMEN_CUSTODY_EXCEPTION_TYPES=["missing_collection","missing_sequence","incomplete_handoff","unaccepted_handoff","out_of_order_event","duplicate_event","implausible_temperature","seal_or_container_compromise"] as const;
 const schema=new Schema({
  organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true,immutable:true},
  sample:{type:Schema.Types.ObjectId,ref:"Sample",required:true,immutable:true},
