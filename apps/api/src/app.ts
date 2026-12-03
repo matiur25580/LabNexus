@@ -10,6 +10,7 @@ import { testingRouter } from "./routes/testing.js";
 import { equipmentRouter } from "./routes/equipment.js";
 import { qualityControlRouter } from "./routes/quality-control.js";
 import { inventoryRouter } from "./routes/inventory.js";
+import { requisitionsRouter } from "./routes/requisitions.js";
 import { HttpError } from "./lib/http.js";
 
 export const app = express();
@@ -33,6 +34,7 @@ app.use("/api/v1/organizations", testingRouter);
 app.use("/api/v1/organizations", equipmentRouter);
 app.use("/api/v1/organizations", qualityControlRouter);
 app.use("/api/v1/organizations", inventoryRouter);
+app.use("/api/v1/organizations", requisitionsRouter);
 app.use("/api/v1", (_req, res) => res.status(404).json({
   error: { code: "ROUTE_NOT_FOUND", message: "The requested API route was not found." }
 }));
