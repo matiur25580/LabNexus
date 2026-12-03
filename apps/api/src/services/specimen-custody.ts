@@ -15,7 +15,7 @@ export function detectCustodyExceptions(records:CustodyObservation[],pendingHand
   if(prior&&new Date(record.occurredAt).getTime()<new Date(prior.occurredAt).getTime()){
    findings.push({exceptionType:"out_of_order_event",severity:"critical",sourceKey:`sequence:${record.sequence}`,summary:"A later custody sequence has an earlier recorded occurrence time.",sourceRecordIds:[prior._id,record._id].filter((v):v is string=>Boolean(v))});
   }
-  const duplicateKey=record.handoffRef?record.handoffRef:record.idempotencyKey;
+  const duplicateKey=record.recordType==="handoff_proposed"&&record.handoffRef?record.handoffRef:record.idempotencyKey;
   const previous=seen.get(duplicateKey);
   if(previous)findings.push({exceptionType:"duplicate_event",severity:"critical",sourceKey:`duplicate:${duplicateKey}`,summary:"A duplicate custody handoff or idempotency reference was detected.",sourceRecordIds:[previous._id,record._id].filter((v):v is string=>Boolean(v))});
   else seen.set(duplicateKey,record);
