@@ -8,7 +8,7 @@ import {MembershipModel} from "../models/Membership.js";
 import {UserModel} from "../models/User.js";
 import {SpecimenCustodyRecordModel} from "../models/SpecimenCustodyRecord.js";
 import {SpecimenCustodyHandoffModel} from "../models/SpecimenCustodyHandoff.js";
-import {SpecimenCustodyExceptionModel,SPECIMEN_CUSTODY_EXCEPTION_TYPES} from "../models/SpecimenCustodyException.js";
+import {SpecimenCustodyExceptionModel} from "../models/SpecimenCustodyException.js";
 import {SpecimenCustodyExceptionDecisionModel} from "../models/SpecimenCustodyExceptionDecision.js";
 import {detectCustodyExceptions} from "../services/specimen-custody.js";
 
@@ -80,7 +80,9 @@ specimenCustodyRouter.get("/:organizationId/specimen-custody/exceptions",require
 specimenCustodyRouter.post("/:organizationId/samples/:sampleId/specimen-custody/evaluate",requireOrganizationMembership,requirePermission("quality:review"),asyncHandler(async(req,res)=>{
  assertOrg(req);const sample=await sampleFor(req);
  const [records,pending]=await Promise.all([SpecimenCustodyRecordModel.find({organization:org(req),sample:sample._id}).sort({sequence:1}).lean(),SpecimenCustodyHandoffModel.find({organization:org(req),sample:sample._id,status:"pending"}).select("_id handoffRef").lean()]);
- const findings=detectCustodyExceptions(records.map(r=>({...r,_id:String(r._id),occurredAt:r.occurredAt})),pending.map(h=>({_id:String(h._id),handoffRef:h.handoffRef})));
+ const pendingRecords=pending.length?await SpecimenCustodyRecordModel.find({organization:org(req),sample:sample._id,recordType:"handoff_proposed",handoff:{$in:pending.map(h=>h._id)}}).select("_id handoffRef handoff").lean():[];
+ const recordByHandoff=new Map(pendingRecords.map(r=>[String(r.handoff),r]));
+ const findings=detectCustodyExceptions(records.map(r=>({...r,_id:String(r._id),occurredAt:r.occurredAt})),pending.map(h=>({_id:String(recordByHandoff.get(String(h._id))?._id??""),handoffRef:h.handoffRef})));
  const created=[];
  for(const finding of findings){
   const result=await SpecimenCustodyExceptionModel.updateOne({organization:org(req),sample:sample._id,exceptionType:finding.exceptionType,sourceKey:finding.sourceKey},{$setOnInsert:{organization:org(req),sample:sample._id,exceptionType:finding.exceptionType,severity:finding.severity,sourceKey:finding.sourceKey,summary:finding.summary,sourceRecordIds:finding.sourceRecordIds,createdBy:req.authUser!._id,status:"open",version:1}},{upsert:true});
@@ -94,6 +96,7 @@ specimenCustodyRouter.post("/:organizationId/specimen-custody/exceptions/:except
  const exception=await SpecimenCustodyExceptionModel.findOne({_id:req.params.exceptionId,organization:org(req)});
  if(!exception)throw new HttpError(404,"CUSTODY_EXCEPTION_NOT_FOUND","The custody exception was not found.");
  if(String(exception.createdBy)===String(req.authUser!._id))throw new HttpError(409,"INDEPENDENT_REVIEW_REQUIRED","The person who raised the exception cannot review it.");
+ if(await SpecimenCustodyExceptionDecisionModel.exists({organization:org(req),exception:exception._id,reviewer:req.authUser!._id}))throw new HttpError(409,"REVIEWER_ALREADY_ACTED","A reviewer may record only one decision per custody exception.");
  const status=input.decision==="investigation_required"?"open":input.decision;
  const updated=await SpecimenCustodyExceptionModel.findOneAndUpdate({_id:exception._id,organization:org(req),status:"open",version:exception.version},{$set:{status,reviewedAt:new Date(),reviewedBy:req.authUser!._id},$inc:{version:1}},{new:true});
  if(!updated)throw new HttpError(409,"STALE_EXCEPTION_REVIEW","The exception was already reviewed or changed. Reload and retry.");
