@@ -288,3 +288,21 @@ This is an internal traceability and review workflow. It does not interpret clin
 
 ## Roadmap and production readiness
 The milestone sections above describe the implemented scope. Future candidates include instrument/LIS adapters, validated electronic signatures, secure evidence storage, controlled result export, monitoring/alerting, disaster-recovery drills and independent laboratory quality validation. These are not claimed as complete.
+
+## Illustrative dashboard gallery
+The following 12 vertically arranged screens are **illustrative mockups** with fictional samples, tests and inventory. They are not production captures or connected instrument data.
+
+![LabNexus twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Laboratory operations overview** — Sample queues, equipment readiness and pending quality actions.
+2. **Sample accessioning** — Sample identity, site, custody and accession status.
+3. **Test order and method control** — Versioned methods, test orders and authorized equipment.
+4. **Result review workspace** — Result capture, validation and independent review.
+5. **Equipment calibration register** — Equipment state, calibration due dates and service history.
+6. **Quality control dashboard** — Control lots, statistical runs and warning/out-of-control flags.
+7. **Independent QC review** — Independent reviewer decisions and documented rationale.
+8. **Quality hold management** — Equipment hold state and requalification requirements.
+9. **Laboratory materials catalog** — Reagents, consumables, suppliers and site-specific catalog.
+10. **Lot inventory and expiry** — Append-only movements, lot balances and expiry watch.
+11. **Reorder intelligence** — Reorder thresholds and low-stock visibility.
+12. **Audit and traceability** — Sample custody, quality events and tenant access history.
