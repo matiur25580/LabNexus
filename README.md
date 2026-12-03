@@ -158,3 +158,12 @@ See [Milestone 9 documentation](docs/milestone-9-laboratory-materials-and-lot-re
 See [Milestone 10 documentation](docs/milestone-10-inventory-ledger-expiry-and-reorder-intelligence.md).
 
 **Inventory boundary:** Stock is operator-maintained; no purchasing/ERP integration, physical stock verification, supplier certification or regulatory release is claimed.
+
+
+## Milestone 11 — Stock replenishment requisition governance
+- Submit organization- and site-scoped requests for active laboratory materials with priority, justification and validated quantities.
+- Designated inventory approvers review with reasons; requesters cannot approve their own requests.
+- Reviewer attribution and append-only lifecycle events preserve accountability.
+- Approval is an internal authorization only: it does not create purchase orders, reserve stock, record receipts or initiate payments.
+
+See `docs/milestone-11-stock-replenishment-governance.md`.
